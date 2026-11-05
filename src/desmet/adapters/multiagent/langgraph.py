@@ -177,12 +177,20 @@ class LangGraphAdapter(ToolAgentAdapter):
             )
         from langchain_openai import ChatOpenAI
 
+        from desmet.adapters._shared.deadline import (
+            deadline_async_http_client,
+            deadline_http_client,
+        )
+
         kwargs: dict = dict(
             model=cfg.model,
             temperature=cfg.temperature,
             api_key=cfg.api_key,
             timeout=cfg.timeout_seconds,
             max_retries=cfg.max_retries,
+            # Total-time cap per call (deadline.py), same on every platform.
+            http_client=deadline_http_client(cfg),
+            http_async_client=deadline_async_http_client(cfg),
         )
         if cfg.base_url:
             kwargs["base_url"] = cfg.base_url

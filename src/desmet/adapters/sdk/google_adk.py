@@ -117,6 +117,43 @@ def _event_function_call_text(event: Any) -> str | None:
     return "; ".join(parts)
 
 
+
+_DEADLINE_LITELLM: Any = None
+
+
+def _deadline_litellm_class(lite_llm_cls: Any) -> Any:
+    """LiteLlm subclass whose model calls run under the total-time deadline.
+
+    The other platforms get the cap on their OpenAI-SDK HTTP client
+    (deadline.py); ADK calls LiteLLM, so the same rule (abandon a call past
+    the deadline, re-send it once) wraps ``generate_content_async`` here.
+    Built lazily so this module imports without google-adk installed.
+    """
+    global _DEADLINE_LITELLM
+    if _DEADLINE_LITELLM is None:
+        from pydantic import PrivateAttr
+
+        from desmet.adapters._shared.deadline import deadline_agen
+
+        class DeadlineLiteLlm(lite_llm_cls):  # type: ignore[misc, valid-type]
+            _desmet_deadline: tuple[float, int] = PrivateAttr(default=(180.0, 1))
+
+            def __init__(self, *, _deadline: tuple[float, int], **kwargs: Any) -> None:
+                super().__init__(**kwargs)
+                self._desmet_deadline = _deadline
+
+            async def generate_content_async(self, llm_request, stream=False):
+                deadline, retries = self._desmet_deadline
+                parent = super().generate_content_async
+                async for response in deadline_agen(
+                    lambda: parent(llm_request, stream=stream), deadline, retries,
+                ):
+                    yield response
+
+        _DEADLINE_LITELLM = DeadlineLiteLlm
+    return _DEADLINE_LITELLM
+
+
 class GoogleADKAdapter(ToolAgentAdapter):
     """Google ADK adapter using SequentialAgent + LoopAgent orchestration."""
 
@@ -170,10 +207,11 @@ class GoogleADKAdapter(ToolAgentAdapter):
         # otherwise litellm's 600 s default applies. num_retries pins
         # LiteLLM-level retries to the same value as the other adapters'
         # SDK clients, whatever the litellm version's default.
-        return LiteLlm(
+        return _deadline_litellm_class(LiteLlm)(
             model=f"{prefix}/{cfg.model}",
             timeout=cfg.timeout_seconds,
             num_retries=cfg.max_retries,
+            _deadline=(cfg.call_deadline_seconds, cfg.deadline_retries),
         )
 
     async def initialize(self) -> None:

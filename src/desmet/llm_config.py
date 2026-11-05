@@ -43,6 +43,14 @@ DEFAULT_LLM_TIMEOUT = 120.0
 # canonical retry source.  Stacking SDK retries on top hides failures
 # and multiplies wall-clock time on stuck calls.
 DEFAULT_LLM_MAX_RETRIES = 0
+# Hard cap on one LLM call's *total* time.  The 120 s timeout above is
+# httpx's gap-between-bytes timeout, which never fires while OpenRouter
+# trickles keep-alive bytes: smoke run 00aaa365 (2026-11-05) had a GLM-5.3
+# call still open after 295 s.  A call past the deadline is abandoned and
+# re-sent DEFAULT_LLM_DEADLINE_RETRIES times before it fails
+# (adapters/_shared/deadline.py), identically on every platform.
+DEFAULT_LLM_CALL_DEADLINE = 180.0
+DEFAULT_LLM_DEADLINE_RETRIES = 1
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 # ────────────────────────────────────────────────────────────────────────
 
@@ -111,6 +119,8 @@ class LLMConfig:
     base_url: str | None = None
     timeout_seconds: float = DEFAULT_LLM_TIMEOUT
     max_retries: int = DEFAULT_LLM_MAX_RETRIES
+    call_deadline_seconds: float = DEFAULT_LLM_CALL_DEADLINE
+    deadline_retries: int = DEFAULT_LLM_DEADLINE_RETRIES
 
     @property
     def api_key_env_var(self) -> str:
@@ -171,6 +181,8 @@ def get_config(
 
     timeout_seconds = _float_env("DESMET_LLM_TIMEOUT", DEFAULT_LLM_TIMEOUT)
     max_retries = _int_env("DESMET_LLM_MAX_RETRIES", DEFAULT_LLM_MAX_RETRIES)
+    call_deadline = _float_env("DESMET_LLM_CALL_DEADLINE", DEFAULT_LLM_CALL_DEADLINE)
+    deadline_retries = _int_env("DESMET_LLM_DEADLINE_RETRIES", DEFAULT_LLM_DEADLINE_RETRIES)
 
     return LLMConfig(
         model=resolved_model,
@@ -180,6 +192,8 @@ def get_config(
         base_url=base_url,
         timeout_seconds=timeout_seconds,
         max_retries=max_retries,
+        call_deadline_seconds=call_deadline,
+        deadline_retries=deadline_retries,
     )
 
 

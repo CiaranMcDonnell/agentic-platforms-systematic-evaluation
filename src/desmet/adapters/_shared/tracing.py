@@ -345,6 +345,12 @@ def compute_framework_metrics(
         metrics["usage_fallback"] = 1.0
     if trace.metadata.get("cost_unknown"):
         metrics["cost_unknown"] = 1.0
+    # LLM calls abandoned at the total-time deadline (deadline.py); counted
+    # per process, and one container process runs one stage.
+    from desmet.adapters._shared.deadline import deadline_hits
+
+    if deadline_hits():
+        metrics["llm_deadline_hits"] = float(deadline_hits())
     return metrics
 
 

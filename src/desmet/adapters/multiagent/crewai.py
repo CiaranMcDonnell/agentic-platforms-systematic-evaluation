@@ -46,6 +46,29 @@ def _event_agent_role(event: Any) -> str | None:
     return str(role) if role else None
 
 
+
+def _with_deadline_clients(llm: Any, cfg: Any) -> Any:
+    """Rebuild an OpenAICompletion's SDK clients on deadline transports.
+
+    OpenAICompletion builds its own OpenAI/AsyncOpenAI clients and only
+    lets a custom transport in through an interceptor, so the clients are
+    replaced after construction (same params, plus the total-time cap per
+    call from deadline.py that every platform gets).
+    """
+    from openai import AsyncOpenAI, OpenAI
+
+    from desmet.adapters._shared.deadline import (
+        deadline_async_http_client,
+        deadline_http_client,
+    )
+
+    llm._client = OpenAI(**llm._get_client_params(), http_client=deadline_http_client(cfg))
+    llm._async_client = AsyncOpenAI(
+        **llm._get_client_params(), http_client=deadline_async_http_client(cfg),
+    )
+    return llm
+
+
 class CrewAIAdapter(ToolAgentAdapter):
     """
     Adapter for evaluating CrewAI.
@@ -354,14 +377,14 @@ class CrewAIAdapter(ToolAgentAdapter):
         if cfg.provider in (Provider.OPENAI, Provider.OPENROUTER):
             from crewai.llms.providers.openai.completion import OpenAICompletion
 
-            return OpenAICompletion(
+            return _with_deadline_clients(OpenAICompletion(
                 model=cfg.model,
                 temperature=cfg.temperature,
                 api_key=cfg.api_key,
                 base_url=cfg.base_url,
                 timeout=cfg.timeout_seconds,
                 max_retries=cfg.max_retries,
-            )
+            ), cfg)
 
         if cfg.provider == Provider.ANTHROPIC:
             from crewai.llms.providers.anthropic.completion import AnthropicCompletion
@@ -390,14 +413,14 @@ class CrewAIAdapter(ToolAgentAdapter):
         # Fallback: treat as OpenAI-compatible with custom base_url
         from crewai.llms.providers.openai.completion import OpenAICompletion
 
-        return OpenAICompletion(
+        return _with_deadline_clients(OpenAICompletion(
             model=cfg.model,
             temperature=cfg.temperature,
             api_key=cfg.api_key,
             base_url=cfg.base_url,
             timeout=cfg.timeout_seconds,
             max_retries=cfg.max_retries,
-        )
+        ), cfg)
 
     # =========================================================================
     # Crew Builder

@@ -181,11 +181,15 @@ class OpenAIAgentsAdapter(ToolAgentAdapter):
         from openai import AsyncOpenAI
         from agents.models.openai_chatcompletions import OpenAIChatCompletionsModel
 
+        from desmet.adapters._shared.deadline import deadline_async_http_client
+
         client = AsyncOpenAI(
             base_url=cfg.base_url,
             api_key=cfg.api_key,
             timeout=cfg.timeout_seconds,
             max_retries=cfg.max_retries,
+            # Total-time cap per call (deadline.py), same on every platform.
+            http_client=deadline_async_http_client(cfg),
         )
         return OpenAIChatCompletionsModel(model=cfg.model, openai_client=client)
 
