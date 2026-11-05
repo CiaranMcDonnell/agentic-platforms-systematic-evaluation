@@ -90,7 +90,7 @@
     );
 
     // ── Fallback mode state ───────────────────────────────────────
-    let graphData: CommunicationGraph | null = $state(null);
+    let graphData = $state<CommunicationGraph | null>(null);
     let activeAgentId: string | null = $state(null);
     let filterAgentId: string | null = $state(null);
     let selectedEventIndex: number | null = $state(null);
@@ -604,7 +604,7 @@
 
     async function layoutFallbackWithELK(
         apiNodes: ApiGraphNode[],
-        apiEdges: typeof graphData.edges,
+        apiEdges: CommunicationGraph["edges"],
     ) {
         const elk = new ELK();
         const elkGraph = {

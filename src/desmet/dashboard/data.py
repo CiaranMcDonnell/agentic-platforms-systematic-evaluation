@@ -17,11 +17,16 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from desmet.platforms_config import get_platforms_config
-from desmet.harness.store import ResultStore
-
 import pandas as pd
 import yaml
+
+from desmet.harness.store import ResultStore
+
+# Scoring constants from the canonical source; SCORING_RUBRIC is re-exported
+# (api.py and test_scoring_constants import it from here).
+from desmet.harness.story import SCORING_DIMENSIONS
+from desmet.harness.story import SCORING_RUBRIC as SCORING_RUBRIC
+from desmet.platforms_config import get_platforms_config
 
 # ---------------------------------------------------------------------------
 # Repository root discovery
@@ -99,12 +104,6 @@ def get_platform_colours(platform_ids: list[str]) -> dict[str, str]:
     """Return a mapping of platform_id -> hex colour for the given IDs."""
     return {pid: get_platform_colour(pid) for pid in platform_ids}
 
-
-# ---------------------------------------------------------------------------
-# Scoring constants — imported from the canonical source in harness.story.
-# ---------------------------------------------------------------------------
-
-from desmet.harness.story import SCORING_DIMENSIONS, SCORING_RUBRIC  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Config loading (cached)

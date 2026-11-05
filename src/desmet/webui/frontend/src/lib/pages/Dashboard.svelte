@@ -69,13 +69,17 @@
   // (postgres/redis coming up when Dify starts).
   let pollTimer: ReturnType<typeof setInterval> | null = null;
 
-  onMount(async () => {
-    const [rRes, st] = await Promise.all([
-      fetchRuns(),
-      fetchDashboardStats(),
-    ]);
-    runs = rRes.runs ?? [];
-    stats = st;
+  // onMount must stay synchronous: Svelte ignores the cleanup returned by an
+  // async callback, which leaked one 5s poll per Dashboard visit.
+  onMount(() => {
+    Promise.all([fetchRuns(), fetchDashboardStats()])
+      .then(([rRes, st]) => {
+        runs = rRes.runs ?? [];
+        stats = st;
+      })
+      .catch(() => {
+        // leave the empty state; polling below still refreshes statuses
+      });
 
     pollTimer = setInterval(async () => {
       try {
