@@ -19,6 +19,19 @@
   let selectedStory = $state('');
   let detail = $state<StoryDetailData | null>(null);
   let expandedTrace = $state<string | null>(null);
+  let metric = $state('wall_clock_seconds');
+
+  const METRIC_LABELS: Record<string, string> = {
+    wall_clock_seconds: 'Wall clock (s)',
+    tokens_total: 'Tokens',
+    cost_usd: 'Cost (USD)',
+    llm_calls: 'LLM calls',
+  };
+
+  // Spread over repeats for this story only (the run comes from the selector).
+  let chartEndpoint = $derived(
+    `/api/dashboard/charts/spread?${new URLSearchParams({ metric, story_id: selectedStory })}`
+  );
   let loadError = $state('');
 
   async function loadDetail() {
@@ -46,8 +59,8 @@
     return Object.values(scores).some(v => v !== null);
   }
 
-  function goToScoring(platformId: string) {
-    scoringTarget.set({ platform_id: platformId, story_id: selectedStory });
+  function goToScoring(platformId: string, repeatIndex: number) {
+    scoringTarget.set({ platform_id: platformId, story_id: selectedStory, repeat_index: repeatIndex });
     currentPage.set('scoring');
   }
 </script>
@@ -72,12 +85,22 @@
   </div>
 
   {#if detail && detail.platforms.length > 0}
-    <!-- Metrics chart for this story -->
-    {#key selectedStory}
-      <div style="margin-bottom: 28px;">
-        <EChart endpoint={`/api/dashboard/charts/story-comparison`} height={300} />
+    <!-- Metrics chart for this story: median, range and each repeat -->
+    <div style="margin-bottom: 28px;">
+      <div style="display: flex; justify-content: flex-end; margin-bottom: 8px;">
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 12px;">
+          <span class="text-muted">Metric:</span>
+          <select class="input" bind:value={metric} style="padding: 4px 8px; font-size: 12px;">
+            {#each Object.keys(METRIC_LABELS) as key}
+              <option value={key}>{METRIC_LABELS[key]}</option>
+            {/each}
+          </select>
+        </label>
       </div>
-    {/key}
+      {#key chartEndpoint}
+        <EChart endpoint={chartEndpoint} height={320} />
+      {/key}
+    </div>
 
     <!-- Platform performance table -->
     <div class="table-wrap" style="margin-bottom: 28px;">
@@ -85,7 +108,9 @@
         <thead>
           <tr>
             <th>Platform</th>
-            <th style="text-align: center;">Success</th>
+            <th style="text-align: center;">Repeat</th>
+            <th style="text-align: center;">Stages</th>
+            <th style="text-align: right;">Tests</th>
             <th style="text-align: right;">Wall Clock</th>
             <th style="text-align: right;">Iterations</th>
             <th style="text-align: right;">Tool Calls</th>
@@ -93,7 +118,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each detail.platforms as p}
+          {#each detail.platforms as p (p.key)}
             {@const scores = dimScores(p)}
             {@const scored = hasAnyDimScore(scores)}
             <tr>
@@ -103,6 +128,9 @@
                   {p.platform_name}
                 </span>
               </td>
+              <td class="mono text-muted" style="text-align: center; font-size: 12px;">
+                {p.repeat_count > 1 ? `${p.repeat_index + 1}/${p.repeat_count}` : '—'}
+              </td>
               <td style="text-align: center;">
                 {#if p.success}
                   <span class="badge badge-green">Pass</span>
@@ -110,16 +138,19 @@
                   <span class="badge badge-red">Fail</span>
                 {/if}
               </td>
-              <td class="mono" style="text-align: right;">{p.wall_clock_seconds?.toFixed(1) ?? '—'}s</td>
+              <td class="mono" style="text-align: right;">
+                {p.tests_run != null && p.tests_passed != null ? `${p.tests_passed}/${p.tests_run}` : '—'}
+              </td>
+              <td class="mono" style="text-align: right;">{p.wall_clock_seconds != null ? `${p.wall_clock_seconds.toFixed(1)}s` : '—'}</td>
               <td class="mono" style="text-align: right;">{p.iterations ?? '—'}</td>
               <td class="mono" style="text-align: right;">{p.tool_calls ?? '—'}</td>
               <td style="text-align: center;">
-                {#if detail.traces[p.platform_id]?.messages?.length}
+                {#if detail.traces[p.key]?.messages?.length || detail.langfuse_trace_ids[p.key]}
                   <button
                     class="btn btn-outline btn-sm"
-                    onclick={() => expandedTrace = expandedTrace === p.platform_id ? null : p.platform_id}
+                    onclick={() => expandedTrace = expandedTrace === p.key ? null : p.key}
                   >
-                    {expandedTrace === p.platform_id ? 'Hide' : 'View'}
+                    {expandedTrace === p.key ? 'Hide' : 'View'}
                   </button>
                 {:else}
                   <span class="text-muted" style="font-size: 11px;">—</span>
@@ -128,26 +159,26 @@
             </tr>
             <!-- Dim score sub-row -->
             <tr class="dim-subrow">
-              <td colspan="6">
+              <td colspan="8">
                 {#if scored}
                   <DimScorePills {scores} />
                 {:else}
                   <span class="no-scores">
                     Not scored —
-                    <button class="score-link" onclick={() => goToScoring(p.platform_id)}>
+                    <button class="score-link" onclick={() => goToScoring(p.platform_id, p.repeat_index)}>
                       Score this →
                     </button>
                   </span>
                 {/if}
               </td>
             </tr>
-            {#if expandedTrace === p.platform_id}
+            {#if expandedTrace === p.key}
               <tr>
-                <td colspan="6" style="padding: 0;">
+                <td colspan="8" style="padding: 0;">
                   <div style="padding: 12px;">
                     <TraceViewer
-                      langfuseTraceId={detail.langfuse_trace_ids?.[p.platform_id]}
-                      messages={detail.traces[p.platform_id]?.messages || []}
+                      langfuseTraceId={detail.langfuse_trace_ids[p.key]}
+                      messages={detail.traces[p.key]?.messages || []}
                     />
                   </div>
                 </td>

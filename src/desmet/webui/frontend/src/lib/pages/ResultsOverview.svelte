@@ -75,7 +75,7 @@
                 </span>
               </td>
               <td class="text-muted" style="font-size: 12px;">{p.category}</td>
-              <td class="mono" style="text-align: right;">{p.overall_score.toFixed(2)}</td>
+              <td class="mono" style="text-align: right;">{#if p.overall_score !== null}{p.overall_score.toFixed(2)}{:else}<span class="no-scores">not scored</span>{/if}</td>
               <td style="text-align: right;">
                 <span style="display: inline-flex; align-items: center; gap: 8px;">
                   <span class="progress-bar" style="width: 64px;">

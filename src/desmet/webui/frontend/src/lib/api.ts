@@ -77,7 +77,8 @@ export interface OverviewPlatform {
   platform_id: string;
   platform_name: string;
   category: string;
-  overall_score: number;
+  /** null until a story is scored. */
+  overall_score: number | null;
   stories_total: number;
   stories_completed: number;
   completion_rate: number;
@@ -190,9 +191,11 @@ export interface TraceMessage {
 
 export interface StoryDetailData {
   story_id: string;
+  /** One row per execution (platform × repeat). */
   platforms: StoryPlatformRow[];
+  /** Keyed by row ``key`` ("<platform_id>#<repeat_index>"). */
   traces: Record<string, TraceData>;
-  langfuse_trace_ids?: Record<string, string>;
+  langfuse_trace_ids: Record<string, string>;
 }
 
 // ── Langfuse trace types ────────────────
@@ -274,12 +277,18 @@ export interface LangSmithRunTree {
 }
 
 export interface StoryPlatformRow {
+  key: string;
   platform_id: string;
   platform_name: string;
+  repeat_index: number;
+  repeat_count: number;
+  /** Passed every stage (same test as the completion rate). */
   success: boolean;
-  wall_clock_seconds: number;
-  iterations: number;
-  tool_calls: number;
+  tests_run: number | null;
+  tests_passed: number | null;
+  wall_clock_seconds: number | null;
+  iterations: number | null;
+  tool_calls: number | null;
   colour: string;
   [key: string]: unknown;
 }

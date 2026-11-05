@@ -96,8 +96,14 @@ def radar_dimensions(
     series_data = []
     legend_data = []
 
+    # A platform missing a dimension is left out rather than drawn at 0,
+    # which would read as the worst score.
+    excluded: list[str] = []
     for platform_id, scores in dimension_scores.items():
-        values = [scores.get(d, 0.0) for d in all_dims]
+        if any(scores.get(d) is None for d in all_dims):
+            excluded.append(get_platform_name(platform_id))
+            continue
+        values = [scores[d] for d in all_dims]
         colour = get_platform_colour(platform_id)
         name = get_platform_name(platform_id)
         legend_data.append(name)
@@ -113,6 +119,9 @@ def radar_dimensions(
         ))
 
     opt = _base_option(title)
+    if excluded:
+        opt["title"]["subtext"] = "Not scored: " + ", ".join(excluded)
+        opt["title"]["subtextStyle"] = dict(color=_AXIS_TEXT, fontFamily=_FONT, fontSize=11)
     opt["tooltip"] = {**_TOOLTIP_DEFAULTS, "trigger": "item"}
     opt["legend"] = {
         **_LEGEND_DEFAULTS,
@@ -147,8 +156,12 @@ def bar_platform_rankings(
     summary_df: pd.DataFrame,
     title: str = "Platform Rankings",
 ) -> dict[str, Any]:
-    """Horizontal bar chart of platforms ranked by ``overall_score``."""
-    df = summary_df.sort_values("overall_score", ascending=True).reset_index(drop=True)
+    """Horizontal bar chart of platforms ranked by ``overall_score``.
+
+    Unscored platforms (None) sit at the bottom, labelled, with no bar.
+    """
+    df = summary_df.assign(overall_score=pd.to_numeric(summary_df["overall_score"], errors="coerce"))
+    df = df.sort_values("overall_score", ascending=True, na_position="first").reset_index(drop=True)
     colours = [get_platform_colour(pid) for pid in df["platform_id"]]
     names = list(df["platform_name"])
     values = list(df["overall_score"])
@@ -161,7 +174,7 @@ def bar_platform_rankings(
         **_axis_defaults(),
         "type": "value",
         "max": 5.5,
-        "name": "Score (0–5)",
+        "name": "Score (1–5)",
         "nameLocation": "middle",
         "nameGap": 30,
     }
@@ -174,6 +187,10 @@ def bar_platform_rankings(
         type="bar",
         data=[
             dict(value=round(v, 2), itemStyle=dict(color=c, borderRadius=[0, 4, 4, 0]))
+            if pd.notna(v) else
+            # Zero-length bar so the label can still say why it is empty.
+            dict(value=0, itemStyle=dict(color="transparent"),
+                 label=dict(formatter="not scored", color=_AXIS_TEXT, fontStyle="italic"))
             for v, c in zip(values, colours)
         ],
         label=dict(

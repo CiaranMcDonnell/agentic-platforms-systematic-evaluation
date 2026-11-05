@@ -970,6 +970,8 @@ async def dashboard_stats(run_id: str | None = None):
 @app.get("/api/dashboard/overview")
 async def dashboard_overview(run_id: str | None = None):
     """Overview page data: summary table, scoring progress, colours."""
+    import pandas as pd
+
     data = load_results_raw(run_id)
     platform_ids = get_platform_ids(data)
 
@@ -990,7 +992,12 @@ async def dashboard_overview(run_id: str | None = None):
                 "platform_id": pid,
                 "platform_name": row["platform_name"],
                 "category": row["category"],
-                "overall_score": round(row["overall_score"], 2),
+                # None until a story is scored; never ranked as 0.
+                "overall_score": (
+                    round(float(row["overall_score"]), 2)
+                    if row["overall_score"] is not None and not pd.isna(row["overall_score"])
+                    else None
+                ),
                 "stories_total": int(row["stories_total"]),
                 "stories_completed": int(row["stories_completed"]),
                 "completion_rate": round(row["completion_rate"], 3),
@@ -1001,8 +1008,8 @@ async def dashboard_overview(run_id: str | None = None):
             }
         )
 
-    # Sort by score desc
-    summary_rows.sort(key=lambda r: r["overall_score"], reverse=True)
+    # Sort by score desc, unscored platforms last
+    summary_rows.sort(key=lambda r: (r["overall_score"] is not None, r["overall_score"] or 0), reverse=True)
 
     return {"has_data": True, "platforms": summary_rows, "category_colours": CATEGORY_COLOURS}
 
@@ -1590,37 +1597,70 @@ async def scoring_matrix(run_id: str | None = None):
 
 @app.get("/api/dashboard/story/{story_id}")
 async def story_detail(story_id: str, run_id: str | None = None):
-    """Get per-platform performance for a specific story."""
+    """Per-platform, per-repeat performance for one story.
+
+    One row per execution, keyed ``"<platform_id>#<repeat_index>"``; the
+    trace and Langfuse id maps use the same key so each repeat opens its
+    own trace, not repeat 0's.
+    """
     data = load_results_raw(run_id)
     pids = get_platform_ids(data)
 
     rows = []
+    traces = {}
+    langfuse_trace_ids = {}
     for pid in pids:
         pdata = data["platforms"][pid]
         pname = pdata.get("platform_name", pid)
-        for sm in pdata.get("story_metrics", []):
-            if sm.get("story_id") == story_id:
-                row = {
-                    "platform_id": pid,
-                    "platform_name": pname,
-                    "success": sm.get("success", False),
-                    "wall_clock_seconds": sm.get("wall_clock_seconds", 0),
-                    "iterations": sm.get("iterations", 0),
-                    "tool_calls": sm.get("tool_calls", 0),
-                    "colour": get_platform_colour(pid),
-                }
-                for dim in SCORING_DIMENSIONS:
-                    row[f"{dim}_score"] = sm.get(f"{dim}_score", None)
-                rows.append(row)
+        metrics = sorted(
+            (sm for sm in pdata.get("story_metrics", []) if sm.get("story_id") == story_id),
+            key=lambda sm: sm.get("repeat_index") or 0,
+        )
+        for sm in metrics:
+            repeat = sm.get("repeat_index") or 0
+            key = f"{pid}#{repeat}"
+            row = {
+                "key": key,
+                "platform_id": pid,
+                "platform_name": pname,
+                "repeat_index": repeat,
+                "repeat_count": len(metrics),
+                "success": sm.get("success", False),
+                "completed": sm.get("completed"),
+                "tests_run": sm.get("tests_run"),
+                "tests_passed": sm.get("tests_passed"),
+                "wall_clock_seconds": sm.get("wall_clock_seconds"),
+                "iterations": sm.get("iterations"),
+                "tool_calls": sm.get("tool_calls"),
+                "colour": get_platform_colour(pid),
+            }
+            for dim in SCORING_DIMENSIONS:
+                row[f"{dim}_score"] = sm.get(f"{dim}_score", None)
+            rows.append(row)
 
-    # Trace availability: the run's own (first-repeat) trace per platform
-    traces = {}
-    for pid in pids:
-        trace, _ = _load_run_trace(_story_metric(data, pid, story_id, 0), pid, story_id, 0)
-        if trace is not None:
-            traces[pid] = _sanitize_trace(trace)
+            trace, _ = _load_run_trace(sm, pid, story_id, repeat)
+            if trace is not None:
+                traces[key] = _sanitize_trace(_flatten_trace_messages(trace))
+            tid = sm.get("langfuse_trace_id") or (trace or {}).get("langfuse_trace_id")
+            if tid:
+                langfuse_trace_ids[key] = tid
 
-    return {"story_id": story_id, "platforms": rows, "traces": traces}
+    return {
+        "story_id": story_id,
+        "platforms": rows,
+        "traces": traces,
+        "langfuse_trace_ids": langfuse_trace_ids,
+    }
+
+
+def _flatten_trace_messages(raw: dict[str, Any]) -> dict[str, Any]:
+    """Stage trace files keep messages per stage; views want one list."""
+    if raw.get("messages"):
+        return raw
+    messages: list[dict] = []
+    for stage in (raw.get("stages") or {}).values():
+        messages.extend(stage.get("messages", []))
+    return {**raw, "messages": messages}
 
 
 @app.get("/api/dashboard/comparison")

@@ -65,6 +65,7 @@
     if (target) {
       selectedPlatform = target.platform_id;
       selectedStory = target.story_id;
+      selectedRepeat = target.repeat_index ?? null;
       scoringTarget.set(null);
       await loadScore();
     }

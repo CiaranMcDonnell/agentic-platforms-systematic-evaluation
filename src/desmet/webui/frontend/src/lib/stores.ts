@@ -8,7 +8,7 @@ export const currentPage = writable<Page>('dashboard')
 export const selectedRunId = writable<string | null>(null)
 
 // Pre-select platform+story when navigating from Story Detail to Scoring
-export const scoringTarget = writable<{ platform_id: string; story_id: string } | null>(null)
+export const scoringTarget = writable<{ platform_id: string; story_id: string; repeat_index?: number } | null>(null)
 
 /** Selected run for the Results section — null means "latest".
  *

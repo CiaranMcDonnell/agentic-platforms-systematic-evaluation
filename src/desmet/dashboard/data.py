@@ -170,7 +170,8 @@ def load_results_raw(run_id: str | None = None) -> dict[str, Any]:
     platforms: dict[str, Any] = {}
     for pid, group in exec_df.groupby("platform_id"):
         story_metrics = []
-        for _, row in group.iterrows():
+        passed = _passed(group)
+        for idx, row in group.iterrows():
             sm: dict[str, Any] = {
                 "story_id": row["story_id"],
                 "repeat_index": _repeat_index(row),
@@ -179,7 +180,12 @@ def load_results_raw(run_id: str | None = None) -> dict[str, Any]:
                 "execution_id": _opt_str(row, "execution_id"),
                 "trace_path": _opt_str(row, "trace_path"),
                 "langfuse_trace_id": _opt_str(row, "langfuse_trace_id"),
-                "success": row["status"] == "completed",
+                # Passed every stage, the same test as the completion rate;
+                # "completed" only means the harness finished the execution.
+                "success": bool(passed.loc[idx]),
+                "completed": row["status"] == "completed",
+                "tests_run": _opt_int(row, "tests_run"),
+                "tests_passed": _opt_int(row, "tests_passed"),
                 "wall_clock_seconds": row["wall_clock_seconds"],
                 # NULL = unknown (timed-out stage), not 0.
                 "iterations": None if pd.isna(row["iterations"]) else int(row["iterations"]),
@@ -218,11 +224,12 @@ def load_results_raw(run_id: str | None = None) -> dict[str, Any]:
 
         platforms[str(pid)] = {
             "platform_id": str(pid),
-            "platform_name": str(pid),
+            "platform_name": get_platform_name(str(pid)),
             "stories_total": len(group),
             "stories_completed": int(_passed(group).sum()),
             "stories_failed": int((~_passed(group)).sum()),
-            "overall_score": float(group["overall_score"].mean()) if group["overall_score"].notna().any() else 0.0,
+            # None = no execution scored yet, never a fabricated 0.
+            "overall_score": float(group["overall_score"].mean()) if group["overall_score"].notna().any() else None,
             "story_metrics": story_metrics,
             "dimension_scores": dimension_scores,
         }
@@ -336,7 +343,7 @@ def get_platform_summary_df(data: dict[str, Any]) -> pd.DataFrame:
                 "completion_rate": (
                     completed / total if total > 0 else 0.0
                 ),
-                "overall_score": pdata.get("overall_score", 0.0),
+                "overall_score": pdata.get("overall_score"),
             }
         )
     if not rows:
@@ -402,6 +409,12 @@ def _opt_str(row: Any, col: str) -> str | None:
     if val is None or pd.isna(val) or not str(val):
         return None
     return str(val)
+
+
+def _opt_int(row: Any, col: str) -> int | None:
+    """Integer column from an executions row; NULL/NaN/absent means unknown."""
+    val = row.get(col)
+    return None if val is None or pd.isna(val) else int(val)
 
 
 def _rubric(row: Any, dim: str) -> float | None:
