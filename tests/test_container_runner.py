@@ -412,10 +412,11 @@ class TestStageTimeout:
     """A stage that never finishes is killed and reported as a failure."""
 
     @staticmethod
-    def _hanging_proc():
+    def _hanging_proc(extra: list[bytes] | None = None):
         import asyncio
 
         lines = [b"    tool 3 - write_file -> a.py  (12s, 4,100 tokens)\n",
+                 *(extra or []),
                  b"    tool 9 - execute_shell -> ls  (40s, 98,765 tokens)\n"]
 
         async def readline():
@@ -483,6 +484,41 @@ class TestStageTimeout:
         proc.kill.assert_called_once()
         stop.assert_called_once_with("langgraph", "US-001")
         assert any("TIMEOUT" in line for line in progress)
+
+    @pytest.mark.asyncio
+    async def test_timeout_keeps_llm_deadline_hits_from_progress(self, tmp_path):
+        """The killed adapter's llm_deadline_hits metric is lost; the
+        per-hit progress lines from deadline._note_hit are counted instead."""
+        from desmet.adapters._shared import deadline as dl
+        from desmet.harness import container_runner as cr
+
+        captured: list[str] = []
+        with patch("sys.stderr") as err:
+            err.write.side_effect = captured.append
+            dl._note_hit(180.0, 0, 1)
+            dl._note_hit(180.0, 1, 1)
+        dl.reset_deadline_hits()
+        hit_lines = [s.encode() for s in "".join(captured).splitlines(keepends=True)]
+        assert len(hit_lines) == 2
+
+        context = MagicMock()
+        context.story.id = "US-001"
+        context.workspace = tmp_path
+        context.to_dict.return_value = {}
+        proc = self._hanging_proc(hit_lines)
+
+        async def fake_exec(*args, **kwargs):
+            return proc
+
+        with patch.object(cr, "has_image", return_value=True),                 patch.object(cr, "_ensure_container", return_value="c"),                 patch.object(cr, "ResourceMonitor") as monitor,                 patch.object(cr, "stop_container"),                 patch("asyncio.create_subprocess_exec", side_effect=fake_exec),                 patch("desmet.cost_calculator.estimate_cost", return_value=0.01):
+            monitor.return_value.stop.return_value.to_dict.return_value = {}
+            result = await cr.run_stage_in_container(
+                "langgraph", "codegen", context, None, timeout_seconds=1,
+            )
+
+        assert result.framework_metrics["llm_deadline_hits"] == 2.0
+        assert result.framework_metrics["llm_calls"] is None
+        assert result.tool_calls_count == 9
 
 
 class TestContextOverStdin:

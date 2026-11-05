@@ -41,6 +41,10 @@ _PROGRESS_TOKENS_RE = re.compile(r"\(\s*\d+s,\s*([\d,]+) tokens\)")
 # Tool progress lines start "tool <n> — <name>"; the highest n seen is a
 # lower bound on the killed stage's tool calls.
 _PROGRESS_TOOL_RE = re.compile(r"^\s*tool (\d+) [—-] ")
+# One line per LLM call abandoned at its total-time deadline
+# (adapters/_shared/deadline.py ``_note_hit``); the adapter's own
+# ``llm_deadline_hits`` metric is lost with a killed stage, these are not.
+_PROGRESS_DEADLINE_RE = re.compile(r"^\s*\[llm\] LLM call exceeded \d+s deadline")
 
 # Built from config/platforms.yaml — maps SDK platform IDs to their pip extra.
 # Visual platforms (no pip_extra) are excluded.
@@ -556,6 +560,7 @@ def _timed_out_result(
     resource_summary: Any | None,
     timeout_seconds: int,
     tool_calls_seen: int = 0,
+    deadline_hits_seen: int = 0,
 ) -> StageResult:
     """Failed StageResult for a stage killed at ``timeout_seconds``.
 
@@ -564,7 +569,8 @@ def _timed_out_result(
     as input) and cost is priced at the input rate — both lower bounds, as
     is the tool-call count (highest tool number in the progress stream).
     The progress line carries no call count, so iterations and llm_calls
-    are unknown (None, stored as NULL), not 0.
+    are unknown (None, stored as NULL), not 0. LLM calls abandoned at the
+    per-call deadline are counted from their progress lines.
     """
     from desmet import llm_config
     from desmet.cost_calculator import estimate_cost
@@ -583,6 +589,8 @@ def _timed_out_result(
         estimate_cost(model, input_tokens=tokens_seen) if model and tokens_seen else 0.0
     )
     result.framework_metrics = {"timed_out": 1.0, "llm_calls": None, "budget_exhausted": 0.0}
+    if deadline_hits_seen:
+        result.framework_metrics["llm_deadline_hits"] = float(deadline_hits_seen)
     if resource_summary is not None:
         result.resource_metrics = resource_summary.to_dict()
     return result
@@ -658,9 +666,10 @@ async def run_stage_in_container(
     # Stream stderr (progress) line by line
     last_tokens = 0
     last_tool = 0
+    deadline_hits = 0
 
     async def _stream_stderr():
-        nonlocal last_tokens, last_tool
+        nonlocal last_tokens, last_tool, deadline_hits
         while True:
             line = await proc.stderr.readline()
             if not line:
@@ -672,6 +681,8 @@ async def run_stage_in_container(
             t = _PROGRESS_TOOL_RE.match(text)
             if t:
                 last_tool = max(last_tool, int(t.group(1)))
+            if _PROGRESS_DEADLINE_RE.match(text):
+                deadline_hits += 1
             if text and progress_callback:
                 progress_callback(text)
 
@@ -707,7 +718,7 @@ async def run_stage_in_container(
             )
         return _timed_out_result(
             platform_id, stage_name, last_tokens, resource_summary, timeout_seconds,
-            tool_calls_seen=last_tool,
+            tool_calls_seen=last_tool, deadline_hits_seen=deadline_hits,
         )
     except asyncio.CancelledError:
         # Kill the docker exec process and stop the container
