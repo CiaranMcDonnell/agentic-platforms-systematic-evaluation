@@ -52,16 +52,21 @@ for model in MODELS:
         sys.exit(f"start failed for {model}: {resp}")
     print(f"=== {model}: run {run_id} started", flush=True)
 
-    seen = 0
+    prev: list[str] = []
     while True:
         time.sleep(20)
         st = call(f"/api/runs/{run_id}")
         logs = st["logs"]
-        # logs is the last 200 lines; print only new ones
-        new = logs[seen:] if seen <= len(logs) else logs
-        for line in new:
+        # logs is a sliding window (last 200 lines), so an index into it
+        # goes stale once it is full: skip the longest prefix of this
+        # window that the previous window ended with, print the rest.
+        k = next(
+            (n for n in range(min(len(prev), len(logs)), 0, -1) if prev[-n:] == logs[:n]),
+            0,
+        )
+        for line in logs[k:]:
             print(f"[{model}] {line}", flush=True)
-        seen = len(logs)
+        prev = logs
         if st["status"] not in ("pending", "running"):
             print(f"=== {model}: run {run_id} {st['status']} error={st['error']}", flush=True)
             break
