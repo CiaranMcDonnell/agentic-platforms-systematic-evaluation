@@ -31,7 +31,7 @@ class TestSchema:
     def test_schema_version(self, store: ResultStore):
         version = store._conn.execute("SELECT version FROM store_meta").fetchone()
         assert version is not None
-        assert version[0] == 7
+        assert version[0] == 8
 
 
 class TestRunLifecycle:
@@ -342,7 +342,7 @@ class TestSchemaV6:
         conn.close()
 
         store = ResultStore(db)
-        assert store._conn.execute("SELECT version FROM store_meta").fetchone()[0] == 7
+        assert store._conn.execute("SELECT version FROM store_meta").fetchone()[0] == 8
         df = store.get_executions("r1")
         assert pd.isna(df.loc[0, "execution_mode"])
         assert pd.isna(df.loc[0, "reported_tests_run"])
@@ -472,7 +472,7 @@ class TestSchemaV7:
         conn.close()
 
         store = ResultStore(db)
-        assert store._conn.execute("SELECT version FROM store_meta").fetchone()[0] == 7
+        assert store._conn.execute("SELECT version FROM store_meta").fetchone()[0] == 8
         stages = store.get_stage_executions("r1")
         assert pd.isna(stages.loc[0, "timed_out"])
         assert stages.loc[0, "iterations"] == 4
@@ -531,3 +531,37 @@ class TestSchemaV7:
         exported = json_mod.loads(out.read_text())
         sm = exported["platforms"]["p"]["story_metrics"][0]
         assert sm["iterations"] is None
+
+
+class TestSchemaV8:
+    _NEW = ("story_timeout_multiplier", "llm_call_deadline_seconds", "llm_deadline_retries")
+
+    def test_old_runs_get_null_cap_rule_columns(self, tmp_path: Path):
+        db = tmp_path / "d.duckdb"
+        conn = duckdb.connect(str(db))
+        conn.execute(_V5_CREATE_SQL)
+        conn.execute("INSERT INTO store_meta VALUES (5)")
+        conn.execute("INSERT INTO runs (run_id, started_at) VALUES ('r1', now())")
+        conn.execute(
+            "INSERT INTO executions (execution_id, run_id, platform_id, story_id, status) "
+            "VALUES ('e1', 'r1', 'p', 'US-001', 'completed')"
+        )
+        conn.close()
+
+        store = ResultStore(db)
+        assert store._conn.execute("SELECT version FROM store_meta").fetchone()[0] == 8
+        run = store.get_run("r1").iloc[0]
+        assert all(pd.isna(run[col]) for col in self._NEW)
+        store.close()
+
+    def test_manifest_records_cap_rule(self, store: ResultStore):
+        run_id = store.create_run()
+        store.update_run_manifest(run_id, {
+            "stage_timeout_seconds": None, "story_timeout_multiplier": 1.5,
+            "llm_call_deadline_seconds": 180.0, "llm_deadline_retries": 1,
+        })
+        run = store.get_run(run_id).iloc[0]
+        assert pd.isna(run["stage_timeout_seconds"])
+        assert run["story_timeout_multiplier"] == 1.5
+        assert run["llm_call_deadline_seconds"] == 180.0
+        assert run["llm_deadline_retries"] == 1

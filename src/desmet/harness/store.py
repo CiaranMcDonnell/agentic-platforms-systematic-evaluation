@@ -12,7 +12,7 @@ from typing import Any
 import duckdb
 import pandas as pd
 
-_SCHEMA_VERSION = 7
+_SCHEMA_VERSION = 8
 
 _CREATE_SQL = """\
 CREATE TABLE IF NOT EXISTS store_meta (
@@ -34,6 +34,9 @@ CREATE TABLE IF NOT EXISTS runs (
     deploy_mode     VARCHAR,
     execution_mode  VARCHAR,
     stage_timeout_seconds INTEGER,
+    story_timeout_multiplier DOUBLE,
+    llm_call_deadline_seconds DOUBLE,
+    llm_deadline_retries INTEGER,
     prompts_sha256  VARCHAR,
     image_digests   VARCHAR,
     pricing_snapshot VARCHAR
@@ -112,6 +115,9 @@ _MANIFEST_COLUMNS = (
     "deploy_mode",
     "execution_mode",
     "stage_timeout_seconds",
+    "story_timeout_multiplier",
+    "llm_call_deadline_seconds",
+    "llm_deadline_retries",
     "prompts_sha256",
     "image_digests",
     "pricing_snapshot",
@@ -210,6 +216,16 @@ class ResultStore:
                 self._conn.execute(
                     "ALTER TABLE stage_executions ADD COLUMN IF NOT EXISTS timed_out BOOLEAN"
                 )
+            if current < 8:
+                # NULL on legacy rows: the stage cap rule (story budget x
+                # multiplier when stage_timeout_seconds is NULL) and the
+                # per-LLM-call deadline weren't recorded.
+                for col in (
+                    "story_timeout_multiplier DOUBLE",
+                    "llm_call_deadline_seconds DOUBLE",
+                    "llm_deadline_retries INTEGER",
+                ):
+                    self._conn.execute(f"ALTER TABLE runs ADD COLUMN IF NOT EXISTS {col}")
             self._conn.execute("UPDATE store_meta SET version = ?", [_SCHEMA_VERSION])
 
     # ------------------------------------------------------------------

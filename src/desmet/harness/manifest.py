@@ -47,7 +47,9 @@ def collect_manifest(
     platform, so the run-level mode is "mixed" when they differ.
     """
     sha = _git(repo_root, "rev-parse", "HEAD")
-    status = _git(repo_root, "status", "--porcelain")
+    # Tracked changes only: an untracked file (notes, a draft paper) is not
+    # part of the code at git_sha, so it doesn't make a run unreproducible.
+    status = _git(repo_root, "status", "--porcelain", "--untracked-files=no")
     llm = llm_config.get_config()
     prompts_file = prompts._CONFIG_DIR / "prompts.yaml"
     return {
@@ -56,7 +58,12 @@ def collect_manifest(
         "provider": llm.provider.value,
         "deploy_mode": config.deploy_mode,
         "execution_mode": _run_execution_mode(config, platform_ids),
+        # NULL stage_timeout_seconds: each stage's cap is the story's
+        # time budget x story_timeout_multiplier.
         "stage_timeout_seconds": config.stage_timeout_seconds,
+        "story_timeout_multiplier": config.story_timeout_multiplier,
+        "llm_call_deadline_seconds": llm.call_deadline_seconds,
+        "llm_deadline_retries": llm.deadline_retries,
         "prompts_sha256": hashlib.sha256(prompts_file.read_bytes()).hexdigest(),
         "pricing_snapshot": cost_calculator.pricing_snapshot(llm.model),
     }

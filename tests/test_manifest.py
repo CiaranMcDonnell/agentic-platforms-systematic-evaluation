@@ -19,10 +19,16 @@ def no_network(monkeypatch):
 def test_collect_manifest_keys():
     m = collect_manifest(RunnerConfig(execution_mode="container", deploy_mode="remote"), REPO_ROOT)
     assert set(m) == {"git_sha", "git_dirty", "provider", "deploy_mode", "execution_mode",
-                      "stage_timeout_seconds", "prompts_sha256", "pricing_snapshot"}
+                      "stage_timeout_seconds", "story_timeout_multiplier",
+                      "llm_call_deadline_seconds", "llm_deadline_retries",
+                      "prompts_sha256", "pricing_snapshot"}
     assert m["deploy_mode"] == "remote" and len(m["prompts_sha256"]) == 64
     assert m["execution_mode"] == "container"
     assert m["stage_timeout_seconds"] is None
+    # With no fixed cap, the cap rule (budget x multiplier) is recorded.
+    assert m["story_timeout_multiplier"] == 1.5
+    assert m["llm_call_deadline_seconds"] == 180.0
+    assert m["llm_deadline_retries"] == 1
     assert m["pricing_snapshot"] is None
 
 
@@ -53,3 +59,23 @@ def test_pricing_snapshot_resolves_model(monkeypatch):
         "fetched_at": "2026-10-27T00:00:00+00:00",
     }
     assert cost_calculator.pricing_snapshot("unknown") is None
+
+
+def test_git_dirty_ignores_untracked_files(tmp_path):
+    import subprocess
+
+    def git(*a):
+        subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    (tmp_path / "a.py").write_text("x = 1")
+    git("add", "a.py")
+    # Throwaway fixture repo: no identity or signing from the global config.
+    git("-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
+        "commit", "-qm", "init")
+
+    (tmp_path / "notes.md").write_text("draft")  # untracked
+    assert collect_manifest(RunnerConfig(), tmp_path)["git_dirty"] is False
+
+    (tmp_path / "a.py").write_text("x = 2")  # tracked change
+    assert collect_manifest(RunnerConfig(), tmp_path)["git_dirty"] is True
