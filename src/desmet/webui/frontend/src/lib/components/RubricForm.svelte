@@ -1,6 +1,7 @@
 <script lang="ts">
   /**
-   * DESMET rubric (0–3), built around the one thing the evaluator does:
+   * Execution scores: the DESMET rubric (0–3 per dimension), built around
+   * the one thing the evaluator does:
    * the manual dimensions come first with large level buttons; the
    * automatic ones are one line each (value, its nearest level, Adjust to
    * override). The card folds to a row of score chips when only the stats
@@ -86,8 +87,8 @@
 <div class="card rubric" class:closed={!open}>
   <button class="head" onclick={toggle} aria-expanded={open}>
     <span class="chev" class:open>▸</span>
-    <span class="title">DESMET rubric</span>
-    <span class="range">0–3</span>
+    <span class="title">Execution scores</span>
+    <span class="range" title="DESMET rubric: each dimension scored 0 (worst) to 3 (best)">0–3 per dimension</span>
     <span class="chips">
       {#each [...manual, ...auto] as dim}
         {@const v = scores[dim]}
