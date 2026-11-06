@@ -11,6 +11,7 @@
   import LangSmithTraceViewer from '../components/LangSmithTraceViewer.svelte';
   import ExecutionView from '../components/ExecutionView.svelte';
   import ScoringQueue from '../components/ScoringQueue.svelte';
+  import RubricForm from '../components/RubricForm.svelte';
 
   let rubric = $state<ScoringRubric | null>(null);
 
@@ -185,15 +186,6 @@
     saving = false;
   }
 
-  const dimLabels: Record<string, string> = {
-    pipeline_completeness: 'Pipeline Completeness',
-    tool_integration: 'Tool Integration',
-    error_recovery: 'Error Recovery',
-    time_efficiency: 'Time Efficiency',
-    autonomy: 'Autonomy',
-    trace_quality: 'Trace Quality',
-  };
-
   const FM_KEYS = [
     'tokens_per_stage',
     'iteration_ratio',
@@ -307,60 +299,17 @@
       </div>
     {/if}
 
-    <!-- Rubric form -->
-    <div class="card" style="margin-bottom: 28px;">
-      <h2 style="font-size: 14px; font-weight: 600; margin-bottom: 20px;">DESMET Rubric (0–3)</h2>
-      {#each rubric.dimensions as dim}
-        <div style="margin-bottom: 20px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <span style="font-size: 13px; font-weight: 500;">
-              {dimLabels[dim] || dim}
-              {#if manualDims.includes(dim)}
-                <span class="tag manual" title="Scored by the evaluator">manual</span>
-              {:else}
-                <span class="tag" title="Filled automatically; adjust if the trace says otherwise">auto</span>
-              {/if}
-            </span>
-            <span class="mono" style="font-size: 14px; font-weight: 600; color: var(--text-0);">{scores[dim] ?? '—'}</span>
-          </div>
-
-          <!-- Level descriptions -->
-          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px;">
-            {#each [0, 1, 2, 3] as lvl}
-              <button
-                class="score-level"
-                class:active={scores[dim] === lvl}
-                onclick={() => scores[dim] = lvl}
-              >
-                <span class="score-level-num">{lvl}</span>
-                <span class="score-level-desc">{rubric.rubric[dim]?.[String(lvl)] || ''}</span>
-              </button>
-            {/each}
-          </div>
-
-          <input
-            type="text"
-            class="input"
-            placeholder="Notes (optional)…"
-            bind:value={notes[dim]}
-            style="font-size: 12px;"
-          />
-        </div>
-      {/each}
-
-      <div style="display: flex; align-items: center; gap: 12px; margin-top: 16px;">
-        <button class="btn btn-primary" onclick={handleSave} disabled={saving || missingManual.length > 0}
-          title={missingManual.length ? `Set ${missingManual.map((d) => dimLabels[d] || d).join(', ')} first` : ''}>
-          {saving ? 'Saving…' : selectedItem ? 'Save and next' : 'Save Scores'}
-        </button>
-        {#if missingManual.length && !saveMsg}
-          <span style="font-size: 12px; color: var(--text-2);">Set {missingManual.map((d) => dimLabels[d] || d).join(', ')} to save</span>
-        {/if}
-        {#if saveMsg}
-          <span style="font-size: 12px; color: {saveMsg === 'Saved' ? 'var(--green)' : 'var(--red)'};">{saveMsg}</span>
-        {/if}
-      </div>
-    </div>
+    <!-- Rubric: manual judgement first, automatic scores one line each; folds to chips -->
+    <RubricForm
+      {rubric}
+      bind:scores
+      bind:notes
+      {manualDims}
+      {saving}
+      {saveMsg}
+      saveLabel={selectedItem ? 'Save and next' : 'Save scores'}
+      onsave={handleSave}
+    />
 
     <!-- Trace / Agent Graph -->
     {@const showLangSmithTab =
@@ -466,22 +415,6 @@
     font-size: 11px;
     color: var(--text-2);
   }
-  .tag {
-    margin-left: 8px;
-    font-size: 10px;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 1px 6px;
-    border-radius: 3px;
-    border: 1px solid var(--border-hover);
-    color: var(--text-2);
-    vertical-align: middle;
-  }
-  .tag.manual {
-    color: var(--yellow);
-    border-color: color-mix(in srgb, var(--yellow) 50%, transparent);
-  }
   .fm-card {
     background: var(--bg-1);
     border: 1px solid var(--border);
@@ -507,16 +440,6 @@
     color: var(--text-1);
   }
 
-  .score-level {
-    display: flex; flex-direction: column; gap: 2px;
-    padding: 8px; border-radius: 4px; cursor: pointer;
-    border: 1px solid var(--border); background: var(--bg-1);
-    text-align: left; transition: all 0.15s;
-  }
-  .score-level:hover { border-color: var(--border-hover); }
-  .score-level.active { border-color: var(--text-0); background: var(--bg-2); }
-  .score-level-num { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--text-0); }
-  .score-level-desc { font-size: 10px; color: var(--text-2); line-height: 1.3; }
   .trace-warn {
     margin-bottom: 12px;
     padding: 8px 12px;
