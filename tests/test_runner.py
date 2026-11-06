@@ -689,3 +689,31 @@ async def test_repeat_index_reaches_result(runner_setup):
     await runner.run_full_evaluation()
     df = runner.store.get_executions(runner._current_run_id)
     assert sorted(df["repeat_index"]) == [0, 1]
+
+
+def test_init_deploy_repo_baseline_commit_is_never_signed(tmp_path, monkeypatch):
+    """A host config that signs commits via an interactive agent (1Password)
+    blocked this commit on 2026-11-06 and failed executions at setup."""
+    import subprocess
+
+    from desmet.harness.runner import EvaluationRunner
+
+    # Simulate the host config: every commit signed by a signer that fails.
+    cfg = tmp_path / "gitconfig"
+    cfg.write_text(
+        "[user]\n\tname = t\n\temail = t@t\n"
+        "[commit]\n\tgpgsign = true\n"
+        "[gpg]\n\tprogram = false-signer-that-does-not-exist\n"
+    )
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(cfg))
+    monkeypatch.setenv("DEPLOY_REPO", "https://example.invalid/repo.git")
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    (ws / "a.py").write_text("x = 1")
+
+    EvaluationRunner._init_deploy_repo(ws, "langgraph", "US-001")
+
+    log = subprocess.run(
+        ["git", "log", "--format=%s"], cwd=ws, capture_output=True, text=True,
+    )
+    assert log.stdout.strip() == "initial baseline"

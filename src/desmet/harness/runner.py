@@ -1033,7 +1033,11 @@ class EvaluationRunner:
             ["git", "checkout", "-b", branch],
             ["git", "remote", "add", "deploy", push_url],
             ["git", "add", "-A"],
-            ["git", "commit", "-m", "initial baseline"],
+            # Throwaway baseline commit: never sign it.  The host's global
+            # config may sign via an interactive agent (1Password); on
+            # 2026-11-06 its prompt blocked this commit past the timeout and
+            # failed every execution at setup.
+            ["git", "-c", "commit.gpgsign=false", "commit", "-m", "initial baseline"],
         ]
         for cmd in cmds:
             _sp.run(cmd, cwd=workspace, capture_output=True, timeout=30)
