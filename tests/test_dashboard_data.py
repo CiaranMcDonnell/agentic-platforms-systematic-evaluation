@@ -33,7 +33,9 @@ def test_all_scored_returns_averages():
     assert result["langgraph"]["autonomy"] == 2.0
 
 
-def test_unscored_stories_excluded():
+def test_averages_every_recorded_value_whether_or_not_reviewed():
+    # Most dimensions are filled automatically, so a story awaiting its
+    # manual review still contributes them; missing values are skipped.
     data = _make_data({
         "crewai": [
             {"pipeline_completeness": 3, "scored": True},
@@ -41,16 +43,41 @@ def test_unscored_stories_excluded():
         ]
     })
     result = get_rubric_dim_averages(data)
-    assert result["crewai"]["pipeline_completeness"] == 3.0
+    assert result["crewai"]["pipeline_completeness"] == 2.0
     assert result["crewai"]["tool_integration"] is None
 
 
-def test_no_scored_stories_returns_none():
+def test_unreviewed_story_still_reports_auto_dimensions():
     data = _make_data({
         "flowise": [{"pipeline_completeness": 2, "scored": False}]
     })
     result = get_rubric_dim_averages(data)
-    assert result["flowise"]["pipeline_completeness"] is None
+    assert result["flowise"]["pipeline_completeness"] == 2.0
+    assert result["flowise"]["autonomy"] is None
+
+
+def test_scored_means_the_manual_dimensions_are_set(tmp_path, monkeypatch):
+    from desmet.dashboard import data as dash
+    from desmet.harness.store import ResultStore
+
+    store = ResultStore(tmp_path / "s.duckdb")
+    run_id = store.create_run()
+    insert = (
+        "INSERT INTO executions (execution_id, run_id, platform_id, story_id, status, "
+        "wall_clock_seconds, iterations, tool_calls, tokens_input, tokens_output, cost_usd, "
+        "rubric_tool_integration, rubric_trace_quality, rubric_pipeline_completeness, "
+        "rubric_autonomy) VALUES (?, ?, 'p', 'US-001', 'completed', 10.0, 5, 4, 100, 50, 0.01, "
+        "3.0, 3.0, 3.0, ?)"
+    )
+    store._conn.execute(insert, ["auto-only", run_id, None])
+    store._conn.execute(insert, ["reviewed-zero", run_id, 0.0])  # a genuine 0 is a score
+    monkeypatch.setattr(dash, "_get_store", lambda: store)
+
+    rows = {sm["execution_id"]: sm for sm in dash.load_results_raw(run_id)["platforms"]["p"]["story_metrics"]}
+    assert rows["auto-only"]["scored"] is False  # auto dimensions alone are not a review
+    assert rows["reviewed-zero"]["scored"] is True
+    store.close()
+
 
 
 def test_empty_platforms():

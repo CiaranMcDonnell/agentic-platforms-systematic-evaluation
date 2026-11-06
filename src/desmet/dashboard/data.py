@@ -20,6 +20,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
+from desmet.harness.auto_rubric import MANUAL_DIMENSIONS
 from desmet.harness.store import ResultStore
 
 # Scoring constants from the canonical source; SCORING_RUBRIC is re-exported
@@ -198,11 +199,11 @@ def load_results_raw(run_id: str | None = None) -> dict[str, Any]:
                 "trace_quality_score": _rubric(row, "trace_quality"),
                 "time_efficiency_score": _rubric(row, "time_efficiency"),
                 "autonomy_score": _rubric(row, "autonomy"),
-                "scored": any(
-                    _rubric(row, d) not in (None, 0.0)
-                    for d in ["pipeline_completeness", "tool_integration",
-                              "error_recovery", "trace_quality",
-                              "time_efficiency", "autonomy"]
+                # Scored = the evaluator's dimensions are set (a genuine 0
+                # counts); the other dimensions are filled automatically, so
+                # their presence says nothing about the manual review.
+                "scored": all(
+                    _rubric(row, d) is not None for d in MANUAL_DIMENSIONS
                 ),
             }
             fm_raw = row.get("framework_metrics")
@@ -445,20 +446,21 @@ def get_scoring_progress(
 def get_rubric_dim_averages(
     data: dict[str, Any],
 ) -> dict[str, dict[str, float | None]]:
-    """Per-platform average of each 6-dimension rubric score across scored stories.
+    """Per-platform average of each 6-dimension rubric score.
 
-    Only scored stories (``sm["scored"] == True``) contribute to the average.
-    Returns ``{platform_id: {dimension: avg_or_None}}``.
-    None means the platform has no scored stories for that dimension.
+    Each dimension averages every story that has a value for it: most are
+    filled automatically, so waiting for the manual review would hide them.
+    Returns ``{platform_id: {dimension: avg_or_None}}``; None means no story
+    has a value for that dimension yet.
     """
     result: dict[str, dict[str, float | None]] = {}
     for pid, pdata in data.get("platforms", {}).items():
-        scored = [sm for sm in pdata.get("story_metrics", []) if is_story_scored(sm)]
+        stories = pdata.get("story_metrics", [])
         avgs: dict[str, float | None] = {}
         for dim in SCORING_DIMENSIONS:
             values = [
                 sm[f"{dim}_score"]
-                for sm in scored
+                for sm in stories
                 if sm.get(f"{dim}_score") is not None
             ]
             avgs[dim] = round(sum(values) / len(values), 2) if values else None

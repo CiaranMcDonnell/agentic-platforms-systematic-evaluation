@@ -103,6 +103,10 @@ def score_trace_quality(
     return round((signals / 3.0) * 3.0, 2)
 
 
+# Dimensions only the evaluator can score; an execution counts as scored
+# once all of these are set (the rest are filled automatically).
+MANUAL_DIMENSIONS = ("autonomy",)
+
 # Per-scenario token budget; the same value the Efficiency score uses
 # (metrics.EvaluationMetrics.calculate_dimension_scores).
 TOKEN_BUDGET = 100_000

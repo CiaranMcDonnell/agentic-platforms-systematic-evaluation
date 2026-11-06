@@ -51,7 +51,10 @@
     return { pid, sid, a, status, scored };
   }
 
-  let grid = $derived(rows.map((p) => ({ p, cells: stories.map((s) => cellOf(p.id, s.id)) })));
+  // Story columns in ID order (US-000, US-001, US-010, ...).
+  let cols = $derived([...stories].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })));
+
+  let grid = $derived(rows.map((p) => ({ p, cells: cols.map((s) => cellOf(p.id, s.id)) })));
 
   // Row-major: finish one platform before moving to the next.
   let order = $derived(grid.flatMap((r) => r.cells));
@@ -146,8 +149,11 @@
         <thead>
           <tr>
             <th class="corner"></th>
-            {#each stories as s (s.id)}
-              <th class="story-col" title="{s.id} — {s.title} ({s.difficulty})">{s.id}</th>
+            {#each cols as s (s.id)}
+              <th class="story-col" title="{s.id} — {s.title} ({s.difficulty})">
+                <span class="sid">{s.id}</span>
+                <span class="stitle">{s.title}</span>
+              </th>
             {/each}
           </tr>
         </thead>
@@ -167,8 +173,8 @@
                     class="cell {c.status}"
                     class:selected={c.pid === selectedPlatform && c.sid === selectedStory}
                     disabled={c.status === 'none'}
-                    title={cellTitle(p, stories[i], c)}
-                    aria-label={cellTitle(p, stories[i], c)}
+                    title={cellTitle(p, cols[i], c)}
+                    aria-label={cellTitle(p, cols[i], c)}
                     onclick={() => pick(c)}
                   >
                     <span class="mark">{MARK[c.status]}</span>
@@ -190,9 +196,9 @@
       <span><span class="lm trace">○</span> trace from another run</span>
       <span><span class="lm">·</span> not run</span>
       <span class="sep"></span>
-      <span><span class="scored-dot all inline"></span> scored</span>
-      <span><span class="scored-dot some inline"></span> partly scored</span>
-      <span><span class="scored-dot none inline"></span> not scored</span>
+      <span title="The other rubric dimensions are filled automatically"><span class="scored-dot all inline"></span> Autonomy scored</span>
+      <span><span class="scored-dot some inline"></span> some repeats scored</span>
+      <span><span class="scored-dot none inline"></span> awaiting Autonomy</span>
       <span class="sep"></span>
       <span class="dim">Row count = scored / run</span>
     </div>
@@ -247,12 +253,12 @@
     margin-bottom: 10px;
   }
   .picker-title {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--text-0);
   }
   .picker-meta {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-2);
     font-family: var(--mono);
   }
@@ -272,35 +278,55 @@
   .grid-scroll {
     overflow-x: auto;
   }
+  /* Fill the card: a fixed platform column, story columns share the rest. */
   .grid {
+    width: 100%;
+    table-layout: fixed;
     border-collapse: separate;
-    border-spacing: 3px;
+    border-spacing: 6px;
   }
   .grid th {
     font-weight: 500;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  .corner {
+    width: 240px;
+  }
+  .story-col {
+    padding: 0 0 6px;
+    text-align: center;
+    vertical-align: bottom;
+  }
+  .sid {
+    display: block;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-1);
+  }
+  .stitle {
+    display: block;
     font-size: 11px;
     color: var(--text-2);
     white-space: nowrap;
-  }
-  .story-col {
-    font-family: var(--mono);
-    padding: 0 0 4px;
-    text-align: center;
-    min-width: 46px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .platform-row {
     text-align: left;
-    padding-right: 10px;
+    padding-right: 12px;
+    white-space: nowrap;
   }
   .pname {
     color: var(--text-0);
-    font-size: 12px;
+    font-size: 14px;
   }
   .pmeta {
     margin-left: 8px;
     font-family: var(--mono);
-    font-size: 10px;
-    color: var(--text-3);
+    font-size: 12px;
+    color: var(--text-2);
   }
   .grid td {
     padding: 0;
@@ -308,8 +334,8 @@
 
   .cell {
     position: relative;
-    width: 46px;
-    height: 28px;
+    width: 100%;
+    height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -318,7 +344,7 @@
     background: var(--bg-2);
     color: var(--text-3);
     font: inherit;
-    font-size: 13px;
+    font-size: 18px;
     cursor: pointer;
     transition: border-color 0.12s, transform 0.12s;
   }
@@ -358,10 +384,10 @@
 
   .scored-dot {
     position: absolute;
-    right: 4px;
-    bottom: 4px;
-    width: 6px;
-    height: 6px;
+    right: 7px;
+    bottom: 7px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     box-sizing: border-box;
   }
@@ -386,9 +412,9 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
-    margin-top: 10px;
-    font-size: 11px;
+    gap: 14px;
+    margin-top: 12px;
+    font-size: 12px;
     color: var(--text-2);
   }
   .legend .sep {
