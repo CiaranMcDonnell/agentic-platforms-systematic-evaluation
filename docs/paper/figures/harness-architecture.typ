@@ -80,14 +80,14 @@
           columns: (1fr, 1.6cm, 1fr), gutter: 0pt, align: horizon,
           comp-box(
             label: "Runner",
-            detail: text(size: ss)[Orchestrates platforms × scenarios; resolves adapters via the registry, invokes the four stages in sequence, collects typed `StageResult` objects, audits the workspace after each stage.],
+            detail: text(size: ss)[Orchestrates platforms × scenarios × repeats; resolves adapters via the registry, runs the four stages in sequence, collects typed `StageResult` objects, then verifies the execution.],
             w: 100%,
           ),
           side-arrow("ensures running"),
           comp-box(
             label: "Infrastructure",
             detail: [
-              #text(size: ss)[Docker Compose profiles, health checks and service status for containerised platforms and tracing.]
+              #text(size: ss)[Docker Compose profiles, health checks and service status for the visual platforms and tracing.]
               #v(1pt)
               #text(size: xs, fill: h-stroke)[Flowise · LangFlow · Dify · n8n · Langfuse]
             ],
@@ -107,7 +107,7 @@
           side-arrow("StageContext"),
           comp-box(
             label: "BasePlatformAdapter → ToolAgentAdapter / VisualAgentAdapter",
-            detail: text(size: ss)[Four-method stage interface. `ToolAgentAdapter` supplies the shared stage template (prompts, tools, trace, retry, result); each platform implements one `_run_agent` method.],
+            detail: text(size: ss)[Four-method stage interface. `ToolAgentAdapter` supplies the shared stage template (prompts, tools, trace, retry, result, workspace audit) and shared limits (one LLM-call budget and counter, a per-call deadline); each platform implements one `_run_agent` method.],
             bg: a-fill, accent: a-stroke, w: 100%,
           ),
         ),
@@ -115,11 +115,15 @@
         align(center)[#v(2pt) #text(size: xs, fill: arr-col, style: "italic")[invokes the four-stage interface]],
         down-arrow(h: 4pt),
 
-        rect(width: bw, fill: a-fill, stroke: 0.8pt + a-stroke, radius: 3pt, inset: 0pt)[
-          #block(width: 100%, fill: a-stroke, radius: (top-left: 2pt, top-right: 2pt), inset: (x: 6pt, y: 3pt))[
+        rect(width: bw, fill: a-fill, stroke: 0.8pt + a-stroke, radius: 3pt, inset: 0pt, stack(dir: ttb, spacing: 0pt,
+          block(width: 100%, fill: a-stroke, radius: (top-left: 2pt, top-right: 2pt), inset: (x: 6pt, y: 3pt))[
             #text(size: bs, weight: "bold", fill: white)[Per-platform pipeline stages (planner → executor → reviewer inside each)]
-          ]
-          #pad(x: 6pt, y: 5pt)[
+          ],
+          block(width: 100%, fill: h-fill, inset: (x: 6pt, y: 2.5pt))[
+            #text(size: ss, weight: "bold", fill: h-stroke)[Isolated execution]
+            #text(size: ss, fill: luma(60))[ --- one container per platform, built from the recorded commit; each stage a separate `docker exec` process, `StageContext` on stdin, killed at the stage cap]
+          ],
+          pad(x: 6pt, y: 5pt)[
             #grid(
               columns: (1fr, auto, 1fr, auto, 1fr, auto, 1fr), gutter: 0pt, align: center + horizon,
               stage-box("generate_requirements()", 1), right-arrow,
@@ -127,8 +131,8 @@
               stage-box("generate_tests()", 3), right-arrow,
               stage-box("build_and_deploy()", 4),
             )
-          ]
-        ],
+          ],
+        )),
 
         down-arrow(),
 
@@ -136,6 +140,13 @@
           #text(size: ss, weight: "bold")[StageResult]
           #text(size: ss, fill: luma(60))[ --- typed output carrying an `AgentTrace` (tokens, timing, tool calls, LLM spans)]
         ],
+
+        down-arrow(),
+
+        comp-box(
+          label: "Verification (harness-side, after the pipeline)",
+          detail: text(size: ss)[Runs the archived workspace's test suite and the hidden acceptance tests in a clean container, probes the deployed service with the harness's own health check, then tears the deployment down.],
+        ),
 
         down-arrow(),
 
@@ -149,7 +160,7 @@
           [],
           comp-box(
             label: "Result store (DuckDB)",
-            detail: text(size: ss)[`runs` and `executions` tables; per-stage JSON and traces on disk; SQL-queryable and exportable.],
+            detail: text(size: ss)[`runs` (with a manifest: git commit, prompts hash, image digests, pricing snapshot), `executions` and `stage_executions` tables; per-stage JSON and traces on disk.],
             bg: o-fill, accent: o-stroke, w: 100%,
           ),
           [],
