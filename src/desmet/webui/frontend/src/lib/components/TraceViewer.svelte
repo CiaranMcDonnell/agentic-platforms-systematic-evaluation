@@ -126,14 +126,18 @@
     <div class="trace-wrap">
         {#if scope.count > 1}
             <div class="scope-note">
-                {#if wholeTrace}
-                    Showing <strong>all {scope.count} repeats</strong> in this Langfuse trace.
-                {:else}
-                    Showing <strong>repeat {scope.shown} of {scope.count}</strong>: the run's repeats share one Langfuse trace.
-                    {#if scope.matchedBy === "order"}<span class="dim" title="Matched by start order; runs after 2026-11-06 record the repeat on the span">matched by start order</span>{/if}
+                <span>
+                    {#if wholeTrace}
+                        Showing <strong>all {scope.count} repeats</strong> of this platform from this run, which Langfuse records as one trace.
+                    {:else}
+                        Showing <strong>repeat {scope.shown} of {scope.count}</strong> only. Langfuse records all {scope.count} repeats of this platform from this run as one trace.
+                    {/if}
+                </span>
+                {#if !wholeTrace && scope.matchedBy === "order"}
+                    <span class="dim" title="This run's trace does not label its repeats, so they are told apart by when each started. Runs after 2026-11-06 label them.">Repeat identified by start time</span>
                 {/if}
                 <button class="link" onclick={() => (wholeTrace = !wholeTrace)}>
-                    {wholeTrace ? `Show only repeat ${scope.shown}` : "Show whole trace"}
+                    {wholeTrace ? `Show repeat ${scope.shown} only` : `Show all ${scope.count} repeats`}
                 </button>
             </div>
         {/if}
