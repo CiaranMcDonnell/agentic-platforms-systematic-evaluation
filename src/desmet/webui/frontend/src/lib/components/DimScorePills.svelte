@@ -1,31 +1,13 @@
 <script lang="ts">
     /**
-     * DimScorePills — compact colored pills for 6 rubric dimension scores.
+     * DimScorePills — one pill per rubric dimension (0–3).
      *
-     * Each pill shows an abbreviated label (PC, TI, ER, TE, AU, TQ) and score.
-     * Color encodes the score level: grey=unscored, red=0, amber=1, lime=2, green=3.
-     * Tooltip shows the full dimension name and score.
+     * Each pill names its dimension in a word ("Tools 3") with a colour dot
+     * for the level (red 0, amber 1, lime 2, green 3); an unscored dimension
+     * reads "not scored" in a dashed pill. The tooltip says what the
+     * dimension measures. Labels and colours come from lib/rubric.ts.
      */
-
-    const DIM_ABBR: Record<string, string> = {
-        pipeline_completeness: "PC",
-        tool_integration: "TI",
-        error_recovery: "ER",
-        time_efficiency: "TE",
-        autonomy: "AU",
-        trace_quality: "TQ",
-    };
-
-    const DIM_FULL: Record<string, string> = {
-        pipeline_completeness: "Pipeline Completeness",
-        tool_integration: "Tool Integration",
-        error_recovery: "Error Recovery",
-        time_efficiency: "Time Efficiency",
-        autonomy: "Autonomy",
-        trace_quality: "Trace Quality",
-    };
-
-    const ALL_DIMS = Object.keys(DIM_ABBR);
+    import { RUBRIC_DIMS, RUBRIC_MAX, isScored, scoreColour, fmtScore } from '../rubric';
 
     interface Props {
         /** Map of dimension id → score (0–3 int or float avg, or null if unscored). */
@@ -34,36 +16,27 @@
         dims?: string[];
     }
 
-    let { scores, dims = ALL_DIMS }: Props = $props();
+    let { scores, dims = RUBRIC_DIMS.map((d) => d.id) }: Props = $props();
 
-    function pillBg(score: number | null | undefined): string {
-        if (score === null || score === undefined) return "var(--bg-3)";
-        if (score < 0.5) return "#ef4444";
-        if (score < 1.5) return "#f59e0b";
-        if (score < 2.5) return "#84cc16";
-        return "#22c55e";
-    }
-
-    function pillText(score: number | null | undefined): string {
-        return score === null || score === undefined ? "var(--text-2)" : "#fff";
-    }
-
-    function displayScore(score: number | null | undefined): string {
-        if (score === null || score === undefined) return "—";
-        // Integer scores (0/1/2/3) → no decimal; averages → 1 dp
-        return Number.isInteger(score) ? String(score) : score.toFixed(1);
-    }
+    const byId = Object.fromEntries(RUBRIC_DIMS.map((d) => [d.id, d]));
 </script>
 
 <div class="pills">
     {#each dims as dim}
+        {@const d = byId[dim]}
         {@const score = scores?.[dim] ?? null}
         <span
             class="pill"
-            style="background:{pillBg(score)};color:{pillText(score)};"
-            title="{DIM_FULL[dim] ?? dim}: {displayScore(score)}"
+            class:unscored={!isScored(score)}
+            title="{d?.full ?? dim}: {isScored(score) ? `${fmtScore(score)} of ${RUBRIC_MAX}` : 'not scored yet'}{d ? ` — ${d.help}` : ''}"
         >
-            {DIM_ABBR[dim] ?? dim}:{displayScore(score)}
+            <span class="name">{d?.short ?? dim}</span>
+            {#if isScored(score)}
+                <span class="dot" style="background:{scoreColour(score)};"></span>
+                <span class="val">{fmtScore(score)}</span>
+            {:else}
+                <span class="val muted">not scored</span>
+            {/if}
         </span>
     {/each}
 </div>
@@ -72,16 +45,38 @@
     .pills {
         display: flex;
         flex-wrap: wrap;
-        gap: 4px;
+        gap: 6px;
     }
     .pill {
-        display: inline-block;
-        padding: 2px 6px;
-        border-radius: 3px;
-        font-size: 10px;
-        font-family: var(--mono);
-        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 8px;
+        border-radius: 4px;
+        border: 1px solid var(--border-hover);
+        font-size: 12px;
         white-space: nowrap;
         line-height: 1.6;
+        cursor: help;
+    }
+    .pill.unscored {
+        border-style: dashed;
+    }
+    .name {
+        color: var(--text-1, inherit);
+    }
+    .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .val {
+        font-weight: 600;
+    }
+    .val.muted {
+        font-weight: 400;
+        font-style: italic;
+        color: var(--text-2);
     }
 </style>

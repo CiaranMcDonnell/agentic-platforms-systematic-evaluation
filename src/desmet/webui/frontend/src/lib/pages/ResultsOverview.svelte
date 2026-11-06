@@ -2,9 +2,9 @@
   import { fetchOverview } from '../api';
   import type { OverviewData } from '../api';
   import EChart from '../components/EChart.svelte';
-  import DimScorePills from '../components/DimScorePills.svelte';
   import FrameworkMetricsTable from '../components/comparison/FrameworkMetricsTable.svelte';
   import { selectedResultsRunId } from '../stores';
+  import { RUBRIC_DIMS, RUBRIC_MAX, SCORE_LEVELS, isScored, scoreColour, fmtScore, fmtCategory } from '../rubric';
 
   let data = $state<OverviewData | null>(null);
   let overviewError = $state('');
@@ -19,9 +19,9 @@
       .catch(() => (overviewError = 'Failed to load overview'));
   });
 
-  function hasAnyScore(dimScores: Record<string, number | null | undefined> | undefined): boolean {
-    if (!dimScores) return false;
-    return Object.values(dimScores).some(v => v !== null && v !== undefined);
+  // Any rubric dimension still unscored: the overall score is provisional.
+  function isProvisional(dimScores: Record<string, number | null | undefined> | undefined): boolean {
+    return RUBRIC_DIMS.some((d) => !isScored(dimScores?.[d.id]));
   }
 </script>
 
@@ -52,15 +52,18 @@
       {/each}
     </div>
 
-    <!-- Rankings table with dim score sub-rows -->
-    <div class="table-wrap" style="margin-bottom: 28px;">
+    <!-- Rankings table: one column per rubric dimension -->
+    <div class="table-wrap" style="margin-bottom: 8px;">
       <table>
         <thead>
           <tr>
             <th>#</th>
             <th>Platform</th>
             <th>Category</th>
-            <th style="text-align: right;">Score</th>
+            {#each RUBRIC_DIMS as d}
+              <th class="dim-head" title="{d.full}: {d.help}. Scored 0–{RUBRIC_MAX}.">{d.short}</th>
+            {/each}
+            <th style="text-align: right;" title="Overall score, 1–5">Score</th>
             <th style="text-align: right;">Completion</th>
           </tr>
         </thead>
@@ -74,8 +77,24 @@
                   {p.platform_name}
                 </span>
               </td>
-              <td class="text-muted" style="font-size: 12px;">{p.category}</td>
-              <td class="mono" style="text-align: right;">{#if p.overall_score !== null}{p.overall_score.toFixed(2)}{:else}<span class="no-scores">not scored</span>{/if}</td>
+              <td class="text-muted" style="font-size: 12px;">{fmtCategory(p.category)}</td>
+              {#each RUBRIC_DIMS as d}
+                {@const s = p.dim_scores?.[d.id]}
+                <td class="dim-cell" title="{d.full}: {isScored(s) ? `${fmtScore(s)} of ${RUBRIC_MAX}` : 'not scored yet'}">
+                  {#if isScored(s)}
+                    <span class="dim-score">
+                      <span class="dim-dot" style="background: {scoreColour(s)};"></span>{fmtScore(s)}
+                    </span>
+                  {:else}
+                    <span class="no-scores">not scored</span>
+                  {/if}
+                </td>
+              {/each}
+              <td class="mono" style="text-align: right;">
+                {#if p.overall_score !== null}
+                  {p.overall_score.toFixed(2)}{#if isProvisional(p.dim_scores)}<span class="provisional" title="Provisional: some rubric dimensions are not scored yet">*</span>{/if}
+                {:else}<span class="no-scores">not scored</span>{/if}
+              </td>
               <td style="text-align: right;">
                 <span style="display: inline-flex; align-items: center; gap: 8px;">
                   <span class="progress-bar" style="width: 64px;">
@@ -85,19 +104,18 @@
                 </span>
               </td>
             </tr>
-            <!-- Dimension score sub-row -->
-            <tr class="dim-subrow">
-              <td colspan="5">
-                {#if hasAnyScore(p.dim_scores)}
-                  <DimScorePills scores={p.dim_scores ?? {}} />
-                {:else}
-                  <span class="no-scores">No rubric scores yet</span>
-                {/if}
-              </td>
-            </tr>
           {/each}
         </tbody>
       </table>
+    </div>
+    <!-- Legend for the dimension columns -->
+    <div class="legend">
+      <span>Rubric dimensions, 0–{RUBRIC_MAX} each (hover a column for what it measures):</span>
+      {#each SCORE_LEVELS as l}
+        <span class="legend-item"><span class="dim-dot" style="background: {l.colour};"></span>{l.label}</span>
+      {/each}
+      <span class="legend-item"><span class="no-scores">not scored</span> = awaiting a score</span>
+      <span class="legend-item"><span class="provisional">*</span> provisional overall score</span>
     </div>
 
     <!-- Charts -->
@@ -120,13 +138,50 @@
 </div>
 
 <style>
-  .dim-subrow td {
-    padding: 4px 12px 10px;
-    border-top: none;
+  .dim-head {
+    text-align: center;
+    cursor: help;
+  }
+  .dim-cell {
+    text-align: center;
+    white-space: nowrap;
+  }
+  .dim-score {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .dim-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    flex: none;
   }
   .no-scores {
-    font-size: 10px;
+    font-size: 11px;
     color: var(--text-2);
     font-style: italic;
+  }
+  .provisional {
+    color: var(--text-2);
+    margin-left: 2px;
+    cursor: help;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    font-size: 12px;
+    color: var(--text-2);
+    margin-bottom: 28px;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
 </style>
