@@ -13,8 +13,28 @@
         "stories": [
           "US-001"
         ],
-        "selection": null,
-        "executions": 15,
+        "selection": {
+          "langgraph": [
+            0,
+            1,
+            2
+          ],
+          "crewai": [
+            0,
+            1,
+            2
+          ],
+          "microsoft_agent_framework": [
+            0,
+            2
+          ],
+          "openai_agents_sdk": [
+            0,
+            1,
+            2
+          ]
+        },
+        "executions": 11,
         "manifest": {
           "git_sha": "32704d8eab23971d7148b10c3c910e66a48396c7",
           "git_dirty": false,
@@ -66,12 +86,91 @@
             "score_efficiency": 4.43409014,
             "score_orchestration": 4.4296296296296305,
             "score_autonomy": 5.0
+          }
+        }
+      },
+      {
+        "run_id": "39f941d91b9e488c9698e379d552e24c",
+        "started_at": "2026-11-06 19:24:26.447419",
+        "finished_at": "2026-11-06 19:40:02.418608",
+        "stories": [
+          "US-001"
+        ],
+        "selection": {
+          "microsoft_agent_framework": [
+            0
+          ]
+        },
+        "executions": 1,
+        "manifest": {
+          "git_sha": "25743b387cb1589118324bc1ce4426afe7fa1fbc",
+          "git_dirty": false,
+          "provider": "openrouter",
+          "deploy_mode": "remote",
+          "execution_mode": "container",
+          "stage_timeout_seconds": null,
+          "temperature": 0.0,
+          "prompts_sha256": "ac2f41fbdb8a3d73148e63ba4b9bd3ed4989b22da32ef950633ef5c8db2d6e81",
+          "image_digests": {
+            "microsoft_agent_framework": "sha256:1d8e4246054d656c5e87b85c4e479793f44d2add23264f00b3ceffcff31571b6"
           },
-          "google_adk": {
-            "overall_score": 4.4421634345257335,
+          "pricing_snapshot": {
+            "resolved_model_id": "google/gemini-3.8-flash",
+            "input_per_token": 8.25e-07,
+            "output_per_token": 4.125e-06,
+            "fetched_at": "2026-11-06T18:32:24.678099+00:00"
+          }
+        },
+        "platform_scores": {
+          "microsoft_agent_framework": {
+            "overall_score": 4.102777777777778,
             "score_pipeline_completeness": 5.0,
-            "score_efficiency": 3.4242092936584867,
-            "score_orchestration": 4.344444444444445,
+            "score_efficiency": 2.0,
+            "score_orchestration": 4.411111111111111,
+            "score_autonomy": 5.0
+          }
+        }
+      },
+      {
+        "run_id": "afa84ebb0a82429d9dc384bf6ccc065e",
+        "started_at": "2026-11-06 18:32:24.542760",
+        "finished_at": "2026-11-06 18:56:17.242448",
+        "stories": [
+          "US-001"
+        ],
+        "selection": {
+          "google_adk": [
+            0,
+            1,
+            2
+          ]
+        },
+        "executions": 3,
+        "manifest": {
+          "git_sha": "fe965578f8dbd489c29f1368566c79d814fe4e64",
+          "git_dirty": true,
+          "provider": "openrouter",
+          "deploy_mode": "remote",
+          "execution_mode": "container",
+          "stage_timeout_seconds": null,
+          "temperature": 0.0,
+          "prompts_sha256": "ac2f41fbdb8a3d73148e63ba4b9bd3ed4989b22da32ef950633ef5c8db2d6e81",
+          "image_digests": {
+            "google_adk": "sha256:3527d29d764f2a0d270b992dd0780d56ccef48c89ac6312d1886e02b20b9e4f4"
+          },
+          "pricing_snapshot": {
+            "resolved_model_id": "google/gemini-3.8-flash",
+            "input_per_token": 8.25e-07,
+            "output_per_token": 4.125e-06,
+            "fetched_at": "2026-11-06T18:32:24.678099+00:00"
+          }
+        },
+        "platform_scores": {
+          "google_adk": {
+            "overall_score": 4.484700038156044,
+            "score_pipeline_completeness": 5.0,
+            "score_efficiency": 3.5776890415130653,
+            "score_orchestration": 4.361111111111112,
             "score_autonomy": 5.0
           }
         }
@@ -209,14 +308,9 @@
             0,
             1,
             2
-          ],
-          "google_adk": [
-            0,
-            1,
-            2
           ]
         },
-        "executions": 6,
+        "executions": 3,
         "manifest": {
           "git_sha": "8aa0f7a9ec60837dab04c998b417131251b65454",
           "git_dirty": false,
@@ -244,12 +338,49 @@
             "score_efficiency": 4.772795,
             "score_orchestration": 4.444444444444445,
             "score_autonomy": 5.0
+          }
+        }
+      },
+      {
+        "run_id": "b4772252d922455ba03ad69ebdd8988f",
+        "started_at": "2026-11-06 18:56:25.313270",
+        "finished_at": "2026-11-06 19:10:32.669761",
+        "stories": [
+          "US-001"
+        ],
+        "selection": {
+          "google_adk": [
+            0,
+            1,
+            2
+          ]
+        },
+        "executions": 3,
+        "manifest": {
+          "git_sha": "25743b387cb1589118324bc1ce4426afe7fa1fbc",
+          "git_dirty": false,
+          "provider": "openrouter",
+          "deploy_mode": "remote",
+          "execution_mode": "container",
+          "stage_timeout_seconds": null,
+          "temperature": 0.0,
+          "prompts_sha256": "ac2f41fbdb8a3d73148e63ba4b9bd3ed4989b22da32ef950633ef5c8db2d6e81",
+          "image_digests": {
+            "google_adk": "sha256:cc7d06c1c62fb82158cef53fa66e6c97e7effa2fad4586a2a15676360b2265d1"
           },
+          "pricing_snapshot": {
+            "resolved_model_id": "anthropic/claude-sonnet-5.5",
+            "input_per_token": 2e-06,
+            "output_per_token": 1e-05,
+            "fetched_at": "2026-11-06T18:32:24.678099+00:00"
+          }
+        },
+        "platform_scores": {
           "google_adk": {
-            "overall_score": 4.555185241863965,
+            "overall_score": 4.674383371956828,
             "score_pipeline_completeness": 5.0,
-            "score_efficiency": 3.815185411900307,
-            "score_orchestration": 4.405555555555555,
+            "score_efficiency": 4.279014969308793,
+            "score_orchestration": 4.4185185185185185,
             "score_autonomy": 5.0
           }
         }
@@ -270,8 +401,29 @@
         "stories": [
           "US-001"
         ],
-        "selection": null,
-        "executions": 15,
+        "selection": {
+          "langgraph": [
+            0,
+            1,
+            2
+          ],
+          "crewai": [
+            0,
+            1,
+            2
+          ],
+          "microsoft_agent_framework": [
+            0,
+            1,
+            2
+          ],
+          "openai_agents_sdk": [
+            0,
+            1,
+            2
+          ]
+        },
+        "executions": 12,
         "manifest": {
           "git_sha": "8aa0f7a9ec60837dab04c998b417131251b65454",
           "git_dirty": false,
@@ -323,12 +475,49 @@
             "score_efficiency": 5.0,
             "score_orchestration": 4.444444444444445,
             "score_autonomy": 5.0
+          }
+        }
+      },
+      {
+        "run_id": "f3926c8243114778b9828239810b0d75",
+        "started_at": "2026-11-06 19:10:45.954033",
+        "finished_at": "2026-11-06 19:24:11.739017",
+        "stories": [
+          "US-001"
+        ],
+        "selection": {
+          "google_adk": [
+            0,
+            1,
+            2
+          ]
+        },
+        "executions": 3,
+        "manifest": {
+          "git_sha": "25743b387cb1589118324bc1ce4426afe7fa1fbc",
+          "git_dirty": false,
+          "provider": "openrouter",
+          "deploy_mode": "remote",
+          "execution_mode": "container",
+          "stage_timeout_seconds": null,
+          "temperature": 0.0,
+          "prompts_sha256": "ac2f41fbdb8a3d73148e63ba4b9bd3ed4989b22da32ef950633ef5c8db2d6e81",
+          "image_digests": {
+            "google_adk": "sha256:32ff8e1df98aa653ae81976042f8d048d7f651d88b6daf379039155ea94f2280"
           },
+          "pricing_snapshot": {
+            "resolved_model_id": "openai/gpt-5.6-terra",
+            "input_per_token": 2e-06,
+            "output_per_token": 1.2e-05,
+            "fetched_at": "2026-11-06T18:32:24.678099+00:00"
+          }
+        },
+        "platform_scores": {
           "google_adk": {
-            "overall_score": 4.701577850687088,
+            "overall_score": 4.783817076177147,
             "score_pipeline_completeness": 5.0,
-            "score_efficiency": 4.450755847192797,
-            "score_orchestration": 4.355555555555556,
+            "score_efficiency": 4.770453489893774,
+            "score_orchestration": 4.364814814814815,
             "score_autonomy": 5.0
           }
         }

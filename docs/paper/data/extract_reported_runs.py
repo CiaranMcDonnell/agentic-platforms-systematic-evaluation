@@ -65,7 +65,22 @@ REPEATS = 3
 # every platform must end up with exactly REPEATS executions per story.
 Segment = tuple[str, list[str], "dict[str, list[int]] | None"]
 PINNED_RUNS: dict[str, list[Segment]] = {
-    "gemini-3.8-flash/US-001": [("d66ab8e49b6f412b9a00b58e1d95f6a9", ["US-001"], None)],
+    # Google ADK is taken from re-runs on every model: the adapter read the
+    # structured plan from a copy of the ADK session, so every stage also ran
+    # the free-text planner (fixed in 25743b3; re-run afa84ebb, b4772252,
+    # f3926c82).  Gemini MAF r1 is replaced by 39f941d9 r0: a provider 429
+    # ended its testing stage after 50 s with no recorded tool calls, and the
+    # stage still passed on test files codegen had written.  afa84ebb's
+    # manifest says dirty at fe965578: the fix was committed a minute after
+    # it started, but each run rebuilds its image from the working tree, so
+    # the image already held it (its planner logs show the structured path).
+    "gemini-3.8-flash/US-001": [
+        ("d66ab8e49b6f412b9a00b58e1d95f6a9", ["US-001"],
+         {"langgraph": [0, 1, 2], "crewai": [0, 1, 2],
+          "microsoft_agent_framework": [0, 2], "openai_agents_sdk": [0, 1, 2]}),
+        ("39f941d91b9e488c9698e379d552e24c", ["US-001"], {"microsoft_agent_framework": [0]}),
+        ("afa84ebb0a82429d9dc384bf6ccc065e", ["US-001"], {"google_adk": [0, 1, 2]}),
+    ],
     # Run 1db7e42a: the host's commit signing (1Password) hung the workspace
     # baseline commit for MAF r1-r2 and OpenAI Agents r0-r2, which failed at
     # setup with no stage rows; fixed in 8aa0f7a and re-run in ab202efa and
@@ -74,10 +89,15 @@ PINNED_RUNS: dict[str, list[Segment]] = {
         ("1db7e42a3a3242a8b6a1b7eb1b681e40", ["US-001"],
          {"langgraph": [0, 1, 2], "crewai": [0, 1, 2], "microsoft_agent_framework": [0]}),
         ("ab202efaf91d4a7680c08597912e61e0", ["US-001"], {"microsoft_agent_framework": [0, 1]}),
-        ("240c003f3ba040dfb89f53762b10e73f", ["US-001"],
-         {"openai_agents_sdk": [0, 1, 2], "google_adk": [0, 1, 2]}),
+        ("240c003f3ba040dfb89f53762b10e73f", ["US-001"], {"openai_agents_sdk": [0, 1, 2]}),
+        ("b4772252d922455ba03ad69ebdd8988f", ["US-001"], {"google_adk": [0, 1, 2]}),
     ],
-    "gpt-5.6-terra/US-001": [("803c139eb5d0488fa5342d5012fc2851", ["US-001"], None)],
+    "gpt-5.6-terra/US-001": [
+        ("803c139eb5d0488fa5342d5012fc2851", ["US-001"],
+         {"langgraph": [0, 1, 2], "crewai": [0, 1, 2],
+          "microsoft_agent_framework": [0, 1, 2], "openai_agents_sdk": [0, 1, 2]}),
+        ("f3926c8243114778b9828239810b0d75", ["US-001"], {"google_adk": [0, 1, 2]}),
+    ],
 }
 
 # Exported columns.  trace_path / artifact_path are local filesystem paths

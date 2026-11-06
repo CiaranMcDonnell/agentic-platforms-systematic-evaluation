@@ -25,9 +25,13 @@ criteria, and the executions the paper reports.
 
 The reported executions (one label per model, five platforms × three
 repeats each) are listed with their runs, selections and manifests in
-`results/reported-runs.json`. One label spans several runs: the first run
-for that model lost five executions at setup to a host git-signing hang and
-they were re-run after the fix; only executions that ran are reported.
+`results/reported-runs.json`. Every label spans several runs. Google ADK
+comes from re-runs after a fix to its planner (the adapter read the plan
+from a copy of the ADK session, so every stage also ran the fallback
+planner). One Gemini MAF execution was replaced after a provider 429 cut its
+testing stage short. The first Sonnet run lost five executions at setup to a
+host git-signing hang; they were re-run after the fix, and only executions
+that ran are reported.
 
 In the CSVs, `status` is `completed` for every row (it records that the
 harness finished the run). Correctness is carried by `criteria_results`

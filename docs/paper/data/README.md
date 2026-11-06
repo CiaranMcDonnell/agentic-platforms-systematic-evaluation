@@ -32,9 +32,12 @@ The reported dataset is exactly the executions in `PINNED_RUNS`: one label
 per model (and scenario), each with every platform × 3 repeats, all recorded
 by store schema ≥ 7 with a run manifest. A label may span runs: each segment
 names a run and, optionally, the platform → repeat indices taken from it
-(`sonnet-5.5/US-001` combines three runs because the first lost five
-executions at setup to a host git-signing hang, fixed in `8aa0f7a`; those
-rows have no stage data and are not selected). The script fails if any
+(every label takes Google ADK from a re-run after the ADK planner fix in
+`25743b3`; `gemini-3.8-flash/US-001` replaces MAF repeat 1 with a re-run
+because a provider 429 cut its testing stage short; `sonnet-5.5/US-001` also
+combines runs because the first lost five executions at setup to a host
+git-signing hang, fixed in `8aa0f7a`; those rows have no stage data and are
+not selected). The script fails if any
 platform does not end up with exactly 3 executions per label, if a selected
 execution is missing, or if a label's runs used different models. A run
 started from a dirty tree is reported as a warning.
