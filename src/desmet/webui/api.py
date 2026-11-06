@@ -75,7 +75,6 @@ from desmet.dashboard.data import (
     update_story_scores,
 )
 from desmet.harness.execution_model import build_from_langfuse, build_from_stage_file
-from desmet.harness.graph import build_graph, build_timeline
 from desmet.harness.loader import StoryLoadError, load_all_stories, resolve_baseline_dir
 from desmet.harness.metrics import recompute_platform_likert_from_store
 from desmet.harness.runner import EvaluationRunner, RunnerConfig
@@ -1300,22 +1299,6 @@ async def get_story_score(
         "langsmith_run_id": langsmith_run_id,
         "framework_metrics": story_metric.get("framework_metrics") or None,
     }
-
-
-@app.get("/api/dashboard/graph/{platform_id}/{story_id}")
-async def get_agent_graph(
-    platform_id: str, story_id: str, run_id: str | None = None, repeat_index: int = 0
-):
-    """Build and return the agent communication graph and timeline for a run."""
-    sm = _story_metric(load_results_raw(run_id), platform_id, story_id, repeat_index)
-    raw_trace, _ = _load_run_trace(sm, platform_id, story_id, repeat_index)
-    if raw_trace is None:
-        raise HTTPException(status_code=404, detail="No trace files found")
-    graph = build_graph(raw_trace)
-    timeline = build_timeline(raw_trace)
-    result = graph.to_dict()
-    result["timeline"] = [e.to_dict() for e in timeline]
-    return result
 
 
 @app.get("/api/dashboard/execution/{platform_id}/{story_id}")

@@ -8,18 +8,15 @@
   import ExecutionLanes from './ExecutionLanes.svelte';
   import ExecutionSummary from './ExecutionSummary.svelte';
   import TurnDrawer from './TurnDrawer.svelte';
-  import AgentGraph from './AgentGraph.svelte';
 
   let {
     platformId,
     storyId,
-    langfuseTraceId = null,
     repeatIndex = 0,
     availability = null,
   }: {
     platformId: string;
     storyId: string;
-    langfuseTraceId?: string | null;
     /** Repeat of the primary run; compared platforms show their first repeat. */
     repeatIndex?: number;
     /** platform → story → run summary; lets the compare menu say what exists. */
@@ -45,7 +42,6 @@
   let addMenuEl = $state<HTMLDivElement | null>(null);
   let seq = 0;
 
-  let view = $state<'lanes' | 'raw'>('lanes');
   let layoutMode = $state<'sequence' | 'timeline'>('sequence');
   let metric = $state<UsageMetric>('tokens');
   let zoomIndex = $state(1);
@@ -212,11 +208,6 @@
 <div class="exec-view">
   <div class="toolbar">
     <div class="toolbar-left">
-      <div class="seg">
-        <button class:active={view === 'lanes'} onclick={() => (view = 'lanes')}>Pipeline lanes</button>
-        <button class:active={view === 'raw'} onclick={() => (view = 'raw')}>Raw spans</button>
-      </div>
-      {#if view === 'lanes'}
         <div class="seg">
           <button class:active={effectiveMode === 'sequence'} onclick={() => (layoutMode = 'sequence')}>Sequence</button>
           <button
@@ -277,9 +268,7 @@
             <span class="ctl-hint">max {MAX_COMPARE}</span>
           {/if}
         </div>
-      {/if}
     </div>
-    {#if view === 'lanes'}
       <div class="legend">
         {#each ['manager', 'planner', 'executor', 'reviewer'] as role}
           <span class="legend-item"><span class="dot" style="background: {roleColor(role)}"></span>{roleLabel(role)}</span>
@@ -289,12 +278,9 @@
           <span class="legend-item"><span class="line dotted"></span>stage boundary</span>
         {/if}
       </div>
-    {/if}
   </div>
 
-  {#if view === 'raw'}
-    <AgentGraph {platformId} {storyId} {langfuseTraceId} {repeatIndex} />
-  {:else if loading}
+  {#if loading}
     <div class="status">Loading execution model…</div>
   {:else if error}
     <div class="status">{error}</div>

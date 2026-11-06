@@ -131,55 +131,6 @@ export interface StoryScoreData {
   framework_metrics?: Record<string, number | null>;
 }
 
-export interface ToolCallSummary {
-  name: string;
-  count: number;
-  success_rate: number;
-}
-
-export interface GraphNode {
-  id: string;
-  role: string;
-  tokens_in: number;
-  tokens_out: number;
-  tool_calls: ToolCallSummary[];
-  iterations: number;
-}
-
-export interface GraphEdge {
-  source: string;
-  target: string;
-  message_count: number;
-  token_volume: number;
-  sequence: number[];
-}
-
-export interface TimelineEvent {
-  index: number;
-  type: 'llm' | 'tool' | 'agent' | 'routing';
-  raw_type: string;
-  agent_id: string;
-  role: string;
-  content: string;
-  timestamp: string;
-  duration_ms: number | null;
-  tokens_in: number | null;
-  tokens_out: number | null;
-  model: string | null;
-  tool_name: string | null;
-  tool_success: boolean | null;
-  target_agent_id: string | null;
-}
-
-export interface CommunicationGraph {
-  nodes: GraphNode[];
-  edges: GraphEdge[];
-  topology: string;
-  platform: string;
-  story_id: string;
-  timeline: TimelineEvent[];
-}
-
 export interface TraceData {
   messages?: TraceMessage[];
   [key: string]: unknown;
@@ -524,8 +475,6 @@ export const fetchStoryScore = (pid: string, sid: string, repeatIndex?: number |
     runId,
   ));
 
-export const fetchAgentGraph = (pid: string, sid: string, repeatIndex = 0) =>
-  request<CommunicationGraph>(withRun(`/api/dashboard/graph/${pid}/${sid}?repeat_index=${repeatIndex}`));
 
 // ── Canonical execution model ───────────────
 

@@ -342,7 +342,7 @@
       {/if}
 
       {#if activeTab === 'graph'}
-        <ExecutionView platformId={selectedPlatform} storyId={selectedStory} langfuseTraceId={scoreData.langfuse_trace_id} repeatIndex={selectedRepeat ?? 0} availability={availability?.platforms ?? null} />
+        <ExecutionView platformId={selectedPlatform} storyId={selectedStory} repeatIndex={selectedRepeat ?? 0} availability={availability?.platforms ?? null} />
       {:else if showLangSmithTab && activeTab === 'langsmith'}
         <LangSmithTraceViewer runId={scoreData.langsmith_run_id!} />
       {:else if scoreData.langfuse_trace_id}
