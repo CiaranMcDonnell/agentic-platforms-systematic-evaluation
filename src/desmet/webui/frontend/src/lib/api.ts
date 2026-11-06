@@ -116,7 +116,8 @@ export interface StoryScoreData {
   found: boolean;
   repeat_indices?: number[];
   scored?: boolean;
-  scores?: Record<string, number>;
+  /** Current rubric values; null = not set (manual dimension awaiting review). */
+  scores?: Record<string, number | null>;
   notes?: Record<string, string>;
   wall_clock_seconds?: number;
   iterations?: number;
@@ -475,9 +476,52 @@ export const fetchAvailability = (runId?: string | null) =>
 export const fetchScoringMatrix = (runId?: string | null) =>
   request<ScoringMatrixData>(withRun('/api/dashboard/scoring/matrix', runId));
 
-export const fetchStoryScore = (pid: string, sid: string, repeatIndex?: number | null) =>
+// ── Scoring queue ───────────────────────
+
+export interface ScoringQueueItem {
+  execution_id: string;
+  run_id: string;
+  platform_id: string;
+  platform_name: string;
+  story_id: string;
+  /** Repeat within its own run: what the scoring API addresses. */
+  repeat_index: number;
+  /** 1-based repeat across the model's runs that day; null if it never ran. */
+  repeat: number | null;
+  /** False: failed before any agent ran, nothing to review. */
+  ran: boolean;
+  stages_run: number;
+  stages_passed: number;
+  criteria_met: number;
+  criteria_total: number;
+  wall_clock_seconds: number | null;
+  cost_usd: number | null;
+  manual_scores: Record<string, number | null>;
+  scored: boolean;
+}
+
+export interface ScoringQueueGroup {
+  model: string;
+  runs: string[];
+  items: ScoringQueueItem[];
+  to_score: number;
+  scored: number;
+}
+
+export interface ScoringQueueData {
+  day: string | null;
+  days: { day: string; runs: number }[];
+  manual_dimensions?: string[];
+  groups: ScoringQueueGroup[];
+}
+
+export const fetchScoringQueue = (day?: string | null) =>
+  request<ScoringQueueData>('/api/dashboard/scoring/queue' + (day ? `?day=${encodeURIComponent(day)}` : ''));
+
+export const fetchStoryScore = (pid: string, sid: string, repeatIndex?: number | null, runId?: string | null) =>
   request<StoryScoreData>(withRun(
     `/api/dashboard/scoring/${pid}/${sid}` + (repeatIndex != null ? `?repeat_index=${repeatIndex}` : ''),
+    runId,
   ));
 
 export const fetchAgentGraph = (pid: string, sid: string, repeatIndex = 0) =>
@@ -590,9 +634,9 @@ export const fetchExecutionModel = (
     withRun(`/api/dashboard/execution/${pid}/${sid}?source=${source}&repeat_index=${repeatIndex}`),
   );
 
-export const submitScore = (data: { platform_id: string; story_id: string; scores: Record<string, number>; notes: Record<string, string>; repeat_index?: number }) =>
+export const submitScore = (data: { platform_id: string; story_id: string; scores: Record<string, number>; notes: Record<string, string>; repeat_index?: number }, runId?: string | null) =>
   request<{ success: boolean }>(
-    withRun('/api/dashboard/scoring/submit'),
+    withRun('/api/dashboard/scoring/submit', runId),
     { method: 'POST', body: JSON.stringify(data) },
   );
 

@@ -335,3 +335,44 @@ def test_pick_story_defaults_to_most_common():
     df = pd.DataFrame({"story_id": ["US-001", "US-001", "US-010"]})
     assert pick_story(df, None) == "US-001"
     assert pick_story(df, "US-010") == "US-010"
+
+
+def test_scoring_queue_groups_a_models_runs_and_numbers_repeats_across_them(tmp_path):
+    from desmet.dashboard.data import get_scoring_queue
+    from desmet.harness.store import ResultStore
+
+    store = ResultStore(tmp_path / "q.duckdb")
+    con = store._conn
+    con.execute("INSERT INTO runs (run_id, started_at, model) VALUES "
+                "('r1', '2026-11-06 10:00', 'm/sonnet'), ('r2', '2026-11-06 12:00', 'm/sonnet'), "
+                "('r3', '2026-11-05 09:00', 'm/sonnet')")
+    ex = ("INSERT INTO executions (execution_id, run_id, platform_id, story_id, status, repeat_index, "
+          "wall_clock_seconds, cost_usd, criteria_results, rubric_autonomy) VALUES (?, ?, 'p', 'US-001', "
+          "'completed', ?, 100.0, 0.5, '{\"AC-1\": true, \"AC-2\": false}', ?)")
+    con.execute(ex, ["a", "r1", 0, None])   # ran
+    con.execute(ex, ["b", "r1", 1, None])   # failed at setup: no stage rows
+    con.execute(ex, ["c", "r2", 0, 2.0])    # ran, reviewed
+    con.execute(ex, ["old", "r3", 0, None])  # another day
+    st = "INSERT INTO stage_executions (execution_id, run_id, stage_name, success) VALUES (?, ?, ?, ?)"
+    for eid, rid in (("a", "r1"), ("c", "r2")):
+        for name, ok in (("requirements", True), ("codegen", True), ("testing", False), ("deploy", True)):
+            con.execute(st, [eid, rid, name, ok])
+
+    q = get_scoring_queue(store)  # default: the latest run's day
+    assert q["day"] == "2026-11-06"
+    assert [d["day"] for d in q["days"]] == ["2026-11-06", "2026-11-05"]
+    (g,) = q["groups"]
+    assert g["model"] == "m/sonnet" and g["runs"] == ["r1", "r2"]
+    items = {i["execution_id"]: i for i in g["items"]}
+    assert set(items) == {"a", "b", "c"}
+    # Repeats numbered across the model's runs; the setup failure gets none.
+    assert (items["a"]["repeat"], items["c"]["repeat"], items["b"]["repeat"]) == (1, 2, None)
+    assert items["c"]["repeat_index"] == 0  # its own run's index, for the API
+    assert items["b"]["ran"] is False and items["b"]["scored"] is False
+    assert (items["a"]["stages_passed"], items["a"]["stages_run"]) == (3, 4)
+    assert (items["a"]["criteria_met"], items["a"]["criteria_total"]) == (1, 2)
+    assert items["c"]["scored"] is True and items["c"]["manual_scores"] == {"autonomy": 2.0}
+    assert (g["to_score"], g["scored"]) == (1, 1)
+
+    assert [i["execution_id"] for i in get_scoring_queue(store, "2026-11-05")["groups"][0]["items"]] == ["old"]
+    store.close()

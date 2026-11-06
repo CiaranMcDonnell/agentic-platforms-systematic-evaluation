@@ -61,6 +61,7 @@ from desmet.dashboard.data import (
     get_platform_summary_df,
     get_rubric_dim_averages,
     get_scoring_progress,
+    get_scoring_queue,
     get_story_availability,
     get_story_metrics_df,
     is_story_scored,
@@ -1540,6 +1541,20 @@ async def recompute_scores(run_id: str | None = None):
                 status_code=409, detail=f"No time budget known for story {e.args[0]}"
             ) from e
     return {"run_id": target_run, "platforms": updated}
+
+
+@app.get("/api/dashboard/scoring/queue")
+async def scoring_queue(day: str | None = None):
+    """Executions awaiting (or done with) manual review, grouped by model.
+
+    Covers every run started on *day* (``YYYY-MM-DD``, default the latest
+    run's day), so a model's re-runs appear together.
+    """
+    if day is not None:
+        import re as _re
+        if not _re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+            raise HTTPException(status_code=400, detail="day must be YYYY-MM-DD")
+    return get_scoring_queue(_get_result_store(), day)
 
 
 @app.get("/api/dashboard/scoring/progress")

@@ -156,3 +156,14 @@ def test_story_score_prefers_the_rows_langfuse_id_and_flags_unmatched_trace(monk
     assert body["langfuse_trace_id"] == "row-trace"
     assert body["trace_matched"] is False
     assert body["trace"]["messages"]
+
+
+def test_scoring_queue_rejects_a_malformed_day(monkeypatch):
+    calls = []
+    monkeypatch.setattr(api, "get_scoring_queue", lambda store, day: calls.append(day) or {"groups": []})
+    monkeypatch.setattr(api, "_get_result_store", lambda: None)
+    client = TestClient(api.app)
+    assert client.get("/api/dashboard/scoring/queue", params={"day": "2026-11-06'; DROP"}).status_code == 400
+    assert client.get("/api/dashboard/scoring/queue", params={"day": "2026-11-06"}).status_code == 200
+    assert client.get("/api/dashboard/scoring/queue").status_code == 200
+    assert calls == ["2026-11-06", None]

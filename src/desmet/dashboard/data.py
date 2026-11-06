@@ -517,6 +517,99 @@ def get_story_availability(
     return out
 
 
+def get_scoring_queue(store: Any, day: str | None = None) -> dict[str, Any]:
+    """Every execution recorded on one day, grouped by model, for review.
+
+    A model's executions can span several runs (a re-run after a fault),
+    so repeats are numbered per model, platform and story across the
+    day's runs in start order. *day* is ``YYYY-MM-DD``; the default is the
+    day of the latest run. An execution with no stage rows failed before
+    any agent ran (``ran`` False) and has nothing to review. ``scored``
+    means the manual dimensions (``MANUAL_DIMENSIONS``) are set.
+    """
+    con = store._conn
+    days = [
+        {"day": str(d), "runs": int(n)}
+        for d, n in con.execute(
+            "SELECT CAST(started_at AS DATE) AS d, count(*) FROM runs "
+            "GROUP BY d ORDER BY d DESC LIMIT 60"
+        ).fetchall()
+    ]
+    if day is None:
+        day = days[0]["day"] if days else None
+    if day is None:
+        return {"day": None, "days": [], "groups": []}
+
+    rows = con.execute(
+        """
+        SELECT e.execution_id, e.run_id, r.model, r.started_at AS run_started,
+               e.platform_id, e.story_id, e.repeat_index, e.started_at,
+               e.criteria_results, e.wall_clock_seconds, e.cost_usd,
+               """ + ", ".join(f"e.rubric_{d}" for d in MANUAL_DIMENSIONS) + """,
+               count(s.stage_name) AS stages_run,
+               count(*) FILTER (WHERE s.success) AS stages_passed
+        FROM executions e
+        JOIN runs r USING (run_id)
+        LEFT JOIN stage_executions s USING (execution_id)
+        WHERE CAST(r.started_at AS DATE) = ?
+        GROUP BY ALL
+        ORDER BY r.model, e.platform_id, e.story_id, r.started_at, e.repeat_index
+        """,
+        [day],
+    ).fetchall()
+    cols = [
+        "execution_id", "run_id", "model", "run_started", "platform_id", "story_id",
+        "repeat_index", "started_at", "criteria_results", "wall_clock_seconds", "cost_usd",
+        *(f"rubric_{d}" for d in MANUAL_DIMENSIONS), "stages_run", "stages_passed",
+    ]
+
+    groups: dict[str, dict[str, Any]] = {}
+    ordinal: dict[tuple[str, str, str], int] = {}
+    for values in rows:
+        r = dict(zip(cols, values))
+        model = r["model"] or "unknown model"
+        g = groups.setdefault(model, {"model": model, "runs": [], "items": [], "_starts": {}})
+        g["_starts"].setdefault(r["run_id"], r["run_started"])
+        ran = r["stages_run"] > 0
+        key = (model, r["platform_id"], r["story_id"])
+        if ran:
+            ordinal[key] = ordinal.get(key, 0) + 1
+        crit = json.loads(r["criteria_results"]) if r["criteria_results"] else {}
+        manual = {
+            d: (None if r[f"rubric_{d}"] is None or pd.isna(r[f"rubric_{d}"]) else float(r[f"rubric_{d}"]))
+            for d in MANUAL_DIMENSIONS
+        }
+        g["items"].append({
+            "execution_id": r["execution_id"],
+            "run_id": r["run_id"],
+            "platform_id": r["platform_id"],
+            "platform_name": get_platform_name(r["platform_id"]),
+            "story_id": r["story_id"],
+            # Repeat within its own run (what the scoring API addresses) and
+            # the 1-based repeat across the model's runs (what the UI shows).
+            "repeat_index": int(r["repeat_index"] or 0),
+            "repeat": ordinal[key] if ran else None,
+            "ran": ran,
+            "stages_run": int(r["stages_run"]),
+            "stages_passed": int(r["stages_passed"]),
+            "criteria_met": sum(1 for v in crit.values() if v),
+            "criteria_total": len(crit),
+            "wall_clock_seconds": None if r["wall_clock_seconds"] is None else float(r["wall_clock_seconds"]),
+            "cost_usd": None if r["cost_usd"] is None or pd.isna(r["cost_usd"]) else float(r["cost_usd"]),
+            "manual_scores": manual,
+            "scored": ran and all(v is not None for v in manual.values()),
+        })
+    out = []
+    for g in groups.values():
+        starts = g.pop("_starts")
+        g["runs"] = sorted(starts, key=lambda rid: starts[rid])  # start order
+        reviewable = [i for i in g["items"] if i["ran"]]
+        g["to_score"] = sum(1 for i in reviewable if not i["scored"])
+        g["scored"] = sum(1 for i in reviewable if i["scored"])
+        out.append(g)
+    return {"day": day, "days": days, "manual_dimensions": list(MANUAL_DIMENSIONS), "groups": out}
+
+
 # ---------------------------------------------------------------------------
 # Trace loading
 # ---------------------------------------------------------------------------

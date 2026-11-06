@@ -4,21 +4,21 @@
   import { scoringTarget, selectedResultsRunId } from '../stores';
   import {
     fetchRubric, fetchStoryScore, submitScore,
-    fetchLangSmithStatus, fetchAvailability,
+    fetchLangSmithStatus, fetchAvailability, fetchScoringQueue,
   } from '../api';
-  import type { AvailabilityData, ScoringRubric, StoryScoreData } from '../api';
-  import { store } from '../data.svelte';
+  import type { AvailabilityData, ScoringRubric, StoryScoreData, ScoringQueueData, ScoringQueueItem } from '../api';
   import TraceViewer from '../components/TraceViewer.svelte';
   import LangSmithTraceViewer from '../components/LangSmithTraceViewer.svelte';
   import ExecutionView from '../components/ExecutionView.svelte';
-  import ScoringPicker from '../components/ScoringPicker.svelte';
+  import ScoringQueue from '../components/ScoringQueue.svelte';
 
   let rubric = $state<ScoringRubric | null>(null);
 
   let selectedPlatform = $state('');
   let selectedStory = $state('');
   let scoreData = $state<StoryScoreData | null>(null);
-  let scores = $state<Record<string, number>>({});
+  // null = not set yet (a manual dimension awaiting review).
+  let scores = $state<Record<string, number | null>>({});
   let notes = $state<Record<string, string>>({});
   let saving = $state(false);
   let saveMsg = $state('');
@@ -27,6 +27,51 @@
   let activeTab = $state<'langfuse' | 'langsmith' | 'graph'>('langfuse');
   let langsmithAvailable = $state<boolean | null>(null);
   let availability = $state<AvailabilityData | null>(null);
+
+  // Review queue: the day's executions grouped by model, across runs.
+  let queue = $state<ScoringQueueData | null>(null);
+  let queueDay = $state<string | null>(null);
+  let excludedRuns = $state(new Set<string>());
+  let selectedItem = $state<ScoringQueueItem | null>(null);
+  // The run the form reads and saves; pinned to the picked item.
+  let selectedRun = $state<string | null>(null);
+
+  let manualDims = $derived(queue?.manual_dimensions ?? ['autonomy']);
+
+  async function loadQueue() {
+    try {
+      queue = await fetchScoringQueue(queueDay);
+      if (!queueDay) queueDay = queue.day;
+    } catch {
+      queue = null;
+    }
+  }
+
+  function changeDay(day: string) {
+    queueDay = day;
+    excludedRuns = new Set();
+    loadQueue();
+  }
+
+  function pickItem(item: ScoringQueueItem) {
+    selectedItem = item;
+    selectedRun = item.run_id;
+    // Point the rest of the dashboard (trace views, header) at this run.
+    selectedResultsRunId.set(item.run_id);
+    selectedPlatform = item.platform_id;
+    selectedStory = item.story_id;
+    selectedRepeat = item.repeat_index;
+    loadScore();
+  }
+
+  // Next unscored item after the current one, in queue order.
+  function nextToScore(): ScoringQueueItem | null {
+    const items = (queue?.groups ?? []).flatMap((g) => g.items)
+      .filter((i) => i.ran && !excludedRuns.has(i.run_id));
+    const at = items.findIndex((i) => i.execution_id === selectedItem?.execution_id);
+    const rest = [...items.slice(at + 1), ...items.slice(0, Math.max(at, 0))];
+    return rest.find((i) => !i.scored) ?? null;
+  }
 
   // Which platform/story pairs have a run (or at least a trace), so the
   // picker can say so before anything is picked.
@@ -43,14 +88,8 @@
     loadAvailability();
   });
 
-  function pickTarget(platformId: string, storyId: string) {
-    if (platformId === selectedPlatform && storyId === selectedStory) return;
-    selectedPlatform = platformId;
-    selectedStory = storyId;
-    onTargetChange();
-  }
-
   onMount(async () => {
+    loadQueue();
     const rub = await fetchRubric();
     rubric = rub;
     // init scores
@@ -63,6 +102,7 @@
     // Pre-select from navigation hint (e.g. "Score this" from Story Detail)
     const target = get(scoringTarget);   // get() reads store value imperatively
     if (target) {
+      selectedRun = get(selectedResultsRunId);
       selectedPlatform = target.platform_id;
       selectedStory = target.story_id;
       selectedRepeat = target.repeat_index ?? null;
@@ -70,12 +110,6 @@
       await loadScore();
     }
   });
-
-  // Platform/story change: forget the repeat and load the story's first one.
-  function onTargetChange() {
-    selectedRepeat = null;
-    return loadScore();
-  }
 
   let loadSeq = 0;
 
@@ -86,12 +120,12 @@
     loadingScore = true;
     // Drop the old form so evidence/scores can never be saved onto another repeat.
     scoreData = null;
-    let data = await fetchStoryScore(selectedPlatform, selectedStory, selectedRepeat);
+    let data = await fetchStoryScore(selectedPlatform, selectedStory, selectedRepeat, selectedRun ?? undefined);
     const repeats = data?.repeat_indices ?? [];
     if (selectedRepeat === null && repeats.length > 1) {
       // Repeats are scored one at a time; default to the first that exists.
       selectedRepeat = repeats[0];
-      if (repeats[0] !== 0) data = await fetchStoryScore(selectedPlatform, selectedStory, selectedRepeat);
+      if (repeats[0] !== 0) data = await fetchStoryScore(selectedPlatform, selectedStory, selectedRepeat, selectedRun ?? undefined);
     }
     if (seq !== loadSeq) return;  // superseded by a newer selection
     scoreData = data;
@@ -100,13 +134,15 @@
     if (selectedPlatform === 'langgraph' && scoreData?.langsmith_run_id && langsmithAvailable === null) {
       fetchLangSmithStatus().then(s => langsmithAvailable = s.available).catch(() => langsmithAvailable = false);
     }
-    if (scoreData?.scored && scoreData.scores) {
-      scores = { ...scoreData.scores };
-      notes = { ...(scoreData.notes || {}) };
-    } else if (rubric) {
+    // Start from the stored values: most dimensions are filled
+    // automatically, and resetting them to 0 would overwrite them on save.
+    if (rubric) {
+      const stored = scoreData?.scores ?? {};
+      const storedNotes = scoreData?.notes ?? {};
       for (const dim of rubric.dimensions) {
-        scores[dim] = 0;
-        notes[dim] = '';
+        const v = stored[dim];
+        scores[dim] = v === undefined || v === null ? null : v;
+        notes[dim] = storedNotes[dim] ?? '';
       }
     }
     // Default tab: use langfuse if trace data exists, otherwise fall back to graph
@@ -117,19 +153,32 @@
     }
   }
 
+  let missingManual = $derived(manualDims.filter((d) => scores[d] === null || scores[d] === undefined));
+
   async function handleSave() {
+    if (missingManual.length) return;
     saving = true;
     saveMsg = '';
+    // Submit only dimensions that have a value; never write a placeholder.
+    const set: Record<string, number> = {};
+    for (const [dim, v] of Object.entries(scores)) if (v !== null && v !== undefined) set[dim] = v;
     try {
       await submitScore({
         platform_id: selectedPlatform,
         story_id: selectedStory,
-        scores,
+        scores: set,
         notes,
         ...(selectedRepeat !== null ? { repeat_index: selectedRepeat } : {}),
-      });
-      saveMsg = 'Saved';
+      }, selectedRun ?? undefined);
       loadAvailability();
+      await loadQueue();
+      const next = selectedItem ? nextToScore() : null;
+      if (next) {
+        pickItem(next);  // clears the message as it loads; set it after
+        saveMsg = `Saved · now: ${next.platform_name} r${next.repeat}`;
+      } else {
+        saveMsg = 'Saved';
+      }
     } catch {
       saveMsg = 'Error saving';
     }
@@ -182,19 +231,30 @@
 </script>
 
 <div>
-  <h1 style="margin-bottom: 28px;">Scoring</h1>
+  <h1 style="margin-bottom: 20px;">Scoring</h1>
 
-  <ScoringPicker
-    platforms={store.platforms}
-    stories={store.stories}
-    availability={availability?.platforms ?? null}
-    {selectedPlatform}
-    {selectedStory}
-    onselect={pickTarget}
-  />
+  <div class="layout">
+  <aside class="queue-pane">
+    <ScoringQueue
+      {queue}
+      selectedId={selectedItem?.execution_id ?? null}
+      bind:excludedRuns
+      day={queueDay}
+      onday={changeDay}
+      onselect={pickItem}
+    />
+  </aside>
 
+  <section class="work-pane">
   {#if scoreData && rubric}
-    {#if (scoreData.repeat_indices?.length ?? 0) > 1}
+    {#if selectedItem}
+      <div class="target">
+        <span class="t-name">{selectedItem.platform_name}</span>
+        <span class="t-meta">{selectedItem.story_id} · repeat {selectedItem.repeat}</span>
+        <span class="t-run mono" title="Run {selectedItem.run_id}">run {selectedItem.run_id.slice(0, 8)}</span>
+      </div>
+    {/if}
+    {#if !selectedItem && (scoreData.repeat_indices?.length ?? 0) > 1}
       <div style="margin-bottom: 28px; max-width: 240px;">
         <label class="label" for="score-repeat">Repeat</label>
         <select id="score-repeat" class="input" bind:value={selectedRepeat} onchange={loadScore}>
@@ -253,8 +313,15 @@
       {#each rubric.dimensions as dim}
         <div style="margin-bottom: 20px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <span style="font-size: 13px; font-weight: 500;">{dimLabels[dim] || dim}</span>
-            <span class="mono" style="font-size: 14px; font-weight: 600; color: var(--text-0);">{scores[dim]}</span>
+            <span style="font-size: 13px; font-weight: 500;">
+              {dimLabels[dim] || dim}
+              {#if manualDims.includes(dim)}
+                <span class="tag manual" title="Scored by the evaluator">manual</span>
+              {:else}
+                <span class="tag" title="Filled automatically; adjust if the trace says otherwise">auto</span>
+              {/if}
+            </span>
+            <span class="mono" style="font-size: 14px; font-weight: 600; color: var(--text-0);">{scores[dim] ?? '—'}</span>
           </div>
 
           <!-- Level descriptions -->
@@ -282,9 +349,13 @@
       {/each}
 
       <div style="display: flex; align-items: center; gap: 12px; margin-top: 16px;">
-        <button class="btn btn-primary" onclick={handleSave} disabled={saving}>
-          {saving ? 'Saving…' : 'Save Scores'}
+        <button class="btn btn-primary" onclick={handleSave} disabled={saving || missingManual.length > 0}
+          title={missingManual.length ? `Set ${missingManual.map((d) => dimLabels[d] || d).join(', ')} first` : ''}>
+          {saving ? 'Saving…' : selectedItem ? 'Save and next' : 'Save Scores'}
         </button>
+        {#if missingManual.length && !saveMsg}
+          <span style="font-size: 12px; color: var(--text-2);">Set {missingManual.map((d) => dimLabels[d] || d).join(', ')} to save</span>
+        {/if}
         {#if saveMsg}
           <span style="font-size: 12px; color: {saveMsg === 'Saved' ? 'var(--green)' : 'var(--red)'};">{saveMsg}</span>
         {/if}
@@ -343,12 +414,74 @@
     </div>
   {:else if !selectedPlatform || !selectedStory}
     <div class="card" style="padding: 48px; color: var(--text-2); text-align: center;">
-      Select a platform and story above to begin scoring.
+      Pick an execution from the review queue. Its rubric, evidence and trace open here; after you save, the next one opens.
     </div>
   {/if}
+  </section>
+  </div>
 </div>
 
 <style>
+  /* Queue on the left (scrolls on its own), work on the right. */
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(340px, 420px) 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  .queue-pane {
+    position: sticky;
+    top: 12px;
+    height: calc(100vh - 120px);
+  }
+  .work-pane {
+    min-width: 0;
+  }
+  @media (max-width: 1100px) {
+    .layout {
+      grid-template-columns: 1fr;
+    }
+    .queue-pane {
+      position: static;
+      height: 420px;
+    }
+  }
+  .target {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .t-name {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-0);
+  }
+  .t-meta {
+    font-size: 13px;
+    color: var(--text-1);
+  }
+  .t-run {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--text-2);
+  }
+  .tag {
+    margin-left: 8px;
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 6px;
+    border-radius: 3px;
+    border: 1px solid var(--border-hover);
+    color: var(--text-2);
+    vertical-align: middle;
+  }
+  .tag.manual {
+    color: var(--yellow);
+    border-color: color-mix(in srgb, var(--yellow) 50%, transparent);
+  }
   .fm-card {
     background: var(--bg-1);
     border: 1px solid var(--border);
