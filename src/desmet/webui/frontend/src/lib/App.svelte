@@ -132,7 +132,9 @@
     {:else if page === 'results-overview'}
       {#key currentRunId}<ResultsOverview />{/key}
     {:else if page === 'scoring'}
-      {#key currentRunId}<Scoring />{/key}
+      <!-- Not keyed by run: the review queue spans a day's runs and picking an
+           execution switches the run, which must not remount the page. -->
+      <Scoring />
     {:else if page === 'comparison'}
       {#key currentRunId}<Comparison />{/key}
     {:else if page === 'story-detail'}
