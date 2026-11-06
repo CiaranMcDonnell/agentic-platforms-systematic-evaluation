@@ -178,6 +178,7 @@
                   <div style="padding: 12px;">
                     <TraceViewer
                       langfuseTraceId={detail.langfuse_trace_ids[p.key]}
+                      repeatIndex={p.repeat_index ?? 0}
                       messages={detail.traces[p.key]?.messages || []}
                     />
                   </div>

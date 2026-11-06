@@ -568,7 +568,14 @@ class EvaluationRunner:
             structlog.contextvars.unbind_contextvars("story_id", "execution_id")
             return result
 
-        with langfuse_span(trace, f"story-{story.id}", metadata={"platform_id": platform_id}) as span:
+        # One Langfuse trace holds every repeat of the pair; tag the story
+        # span so viewers can show the one execution being looked at.
+        story_meta = {
+            "platform_id": platform_id,
+            "repeat_index": repeat_index,
+            "execution_id": result.execution_id,
+        }
+        with langfuse_span(trace, f"story-{story.id}", metadata=story_meta) as span:
             # Capture Langfuse trace ID for linking in the web UI
             from desmet.observability import get_langfuse
             lf_client = get_langfuse()

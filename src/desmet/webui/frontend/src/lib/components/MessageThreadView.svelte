@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { LangfuseTraceDetail, LangfuseObservation } from "../api";
     import { formatContent } from "../format";
+    import { displayName, stageOf, STAGE_COLOUR, STAGE_LABEL, fmtMs } from "../traceModel";
 
     interface Props {
         traceData: LangfuseTraceDetail;
@@ -10,6 +11,8 @@
     interface FlatMsg {
         id: string;
         name: string;
+        raw: string;
+        stage: string | null;
         type: string;
         level: string;
         start_time: string | null;
@@ -20,13 +23,20 @@
         duration_ms: number;
     }
 
-    function flatten(obs: LangfuseObservation[]): FlatMsg[] {
+    // Every observation with content, in start order, named after what it
+    // is (an LLM call is named after the agent making it).
+    function flatten(
+        obs: LangfuseObservation[],
+        ancestors: LangfuseObservation[] = [],
+    ): FlatMsg[] {
         const out: FlatMsg[] = [];
         for (const o of obs) {
             if (o.input || o.output) {
                 out.push({
                     id: o.id,
-                    name: o.name || "unnamed",
+                    name: displayName(o, ancestors),
+                    raw: o.name || "unnamed",
+                    stage: stageOf(ancestors, o),
                     type: o.type,
                     level: o.level,
                     start_time: o.start_time,
@@ -37,7 +47,7 @@
                     duration_ms: o.latency_ms,
                 });
             }
-            out.push(...flatten(o.children));
+            out.push(...flatten(o.children, [...ancestors, o]));
         }
         return out.sort((a, b) =>
             (a.start_time ?? "") < (b.start_time ?? "") ? -1 : 1,
@@ -65,7 +75,7 @@
         if (level === "ERROR") return "var(--red)";
         if (type === "generation") return "#4a9eff";
         if (type === "tool") return "var(--yellow)";
-        return "var(--border)";
+        return "var(--text-2)";
     }
 
     function typeLabel(type: string): string {
@@ -79,7 +89,7 @@
     <div class="mt-controls">
         <button class="ctrl-btn" onclick={expandAll}>Expand all</button>
         <button class="ctrl-btn" onclick={collapseAll}>Collapse all</button>
-        <span class="mt-count">{msgs.length} observations</span>
+        <span class="mt-count">{msgs.length} steps with content</span>
     </div>
 
     {#each msgs as msg, i (msg.id)}
@@ -87,22 +97,23 @@
         {@const accent = accentColor(msg.type, msg.level)}
         <div class="mt-card" style="border-left-color:{accent}">
             <button class="mt-header" onclick={() => toggle(msg.id)}>
-                <span class="mt-idx">#{i + 1}</span>
+                <span class="mt-idx">{i + 1}</span>
                 <span class="mt-badge" style="color:{accent}"
                     >{typeLabel(msg.type)}</span
                 >
-                <span class="mt-name">{msg.name}</span>
-                {#if msg.model}
-                    <span class="mt-model">{msg.model}</span>
+                <span class="mt-name" title={msg.raw}>{msg.name}</span>
+                {#if msg.stage}
+                    <span class="mt-stage" title="Stage">
+                        <span class="mt-stage-dot" style="background:{STAGE_COLOUR[msg.stage] ?? 'var(--text-2)'}"></span>
+                        {STAGE_LABEL[msg.stage] ?? msg.stage}
+                    </span>
                 {/if}
                 {#if msg.tokens.total > 0}
-                    <span class="mt-tok"
-                        >{msg.tokens.input}↑ {msg.tokens.output}↓</span
+                    <span class="mt-tok" title="Tokens sent to / returned by the model"
+                        >in {msg.tokens.input.toLocaleString()} · out {msg.tokens.output.toLocaleString()}</span
                     >
                 {/if}
-                <span class="mt-dur"
-                    >{(msg.duration_ms / 1000).toFixed(2)}s</span
-                >
+                <span class="mt-dur">{fmtMs(msg.duration_ms)}</span>
                 <span class="mt-chevron">{isOpen ? "▼" : "▶"}</span>
             </button>
 
@@ -202,10 +213,10 @@
     }
     .mt-badge {
         font-size: 10px;
-        font-weight: 600;
+        font-weight: 700;
         letter-spacing: 0.06em;
         flex-shrink: 0;
-        width: 44px;
+        width: 50px;
     }
     .mt-name {
         font-weight: 500;
@@ -214,20 +225,29 @@
         overflow: hidden;
         text-overflow: ellipsis;
     }
-    .mt-model {
-        font-size: 10px;
-        color: var(--green);
-        font-family: var(--mono);
+    .mt-stage {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: var(--text-2);
         flex-shrink: 0;
     }
+    .mt-stage-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+    }
     .mt-tok {
-        font-size: 10px;
-        color: var(--yellow);
+        font-size: 11px;
+        color: var(--text-1);
         font-family: var(--mono);
         flex-shrink: 0;
     }
     .mt-dur {
-        font-size: 10px;
+        width: 56px;
+        text-align: right;
+        font-size: 11px;
         color: var(--text-2);
         font-family: var(--mono);
         flex-shrink: 0;

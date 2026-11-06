@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { LangfuseTraceDetail, LangfuseObservation } from "../api";
     import { formatContent } from "../format";
+    import { displayName, stageOf, STAGE_COLOUR, STAGE_LABEL, fmtMs } from "../traceModel";
 
     interface Props {
         traceData: LangfuseTraceDetail;
@@ -11,6 +12,8 @@
         id: string;
         seq: number;
         name: string;
+        raw: string;
+        stage: string | null;
         input: string | null | undefined;
         output: string | null | undefined;
         duration_ms: number;
@@ -18,7 +21,10 @@
         start_time: string | null;
     }
 
-    function flatten(obs: LangfuseObservation[]): Omit<ToolRow, "seq">[] {
+    function flatten(
+        obs: LangfuseObservation[],
+        ancestors: LangfuseObservation[] = [],
+    ): Omit<ToolRow, "seq">[] {
         const out: Omit<ToolRow, "seq">[] = [];
         for (const o of obs) {
             if (
@@ -29,7 +35,9 @@
             ) {
                 out.push({
                     id: o.id,
-                    name: o.name || "unnamed",
+                    name: displayName(o, ancestors),
+                    raw: o.name || "unnamed",
+                    stage: stageOf(ancestors, o),
                     input: o.input,
                     output: o.output,
                     duration_ms: o.latency_ms,
@@ -37,7 +45,7 @@
                     start_time: o.start_time,
                 });
             }
-            out.push(...flatten(o.children));
+            out.push(...flatten(o.children, [...ancestors, o]));
         }
         return out;
     }
@@ -50,6 +58,19 @@
             )
             .map((row, i): ToolRow => ({ ...row, seq: i + 1 })),
     );
+
+    // Calls per tool, most used first; clicking one shows only that tool.
+    let counts = $derived(
+        Object.entries(
+            tools.reduce<Record<string, number>>((acc, r) => {
+                acc[r.name] = (acc[r.name] ?? 0) + 1;
+                return acc;
+            }, {}),
+        ).sort((a, b) => b[1] - a[1]),
+    );
+    let only = $state<string | null>(null);
+    let shown = $derived(only ? tools.filter((r) => r.name === only) : tools);
+    let failed = $derived(tools.filter((r) => r.level === "ERROR").length);
 
     let expanded = $state<Set<string>>(new Set());
     function toggle(id: string) {
@@ -64,26 +85,40 @@
     {#if tools.length === 0}
         <div class="tl-empty">No tool calls found in this trace.</div>
     {:else}
-        <div class="tl-count">
-            {tools.length} tool call{tools.length !== 1 ? "s" : ""}
+        <div class="tl-summary">
+            <span class="tl-count">
+                {tools.length} tool call{tools.length !== 1 ? "s" : ""}{#if failed} · <span class="err-text">{failed} failed</span>{/if}
+            </span>
+            {#each counts as [name, n]}
+                <button
+                    class="tchip"
+                    class:active={only === name}
+                    title={only === name ? "Show all tools" : `Show only ${name}`}
+                    onclick={() => (only = only === name ? null : name)}
+                >{name} <strong>×{n}</strong></button>
+            {/each}
         </div>
         <div class="tl-table">
             <div class="tl-thead">
                 <span class="col-seq">#</span>
                 <span class="col-name">Tool</span>
+                <span class="col-stage">Stage</span>
                 <span class="col-input">Input</span>
                 <span class="col-output">Output</span>
                 <span class="col-dur">Duration</span>
                 <span class="col-status">Status</span>
             </div>
-            {#each tools as row (row.id)}
+            {#each shown as row (row.id)}
                 {@const isOpen = expanded.has(row.id)}
                 {@const isErr = row.level === "ERROR"}
                 <div class="tl-row-wrap" class:err={isErr}>
                     <button class="tl-row" onclick={() => toggle(row.id)}>
                         <span class="col-seq">{row.seq}</span>
-                        <span class="col-name" title={row.name}>{row.name}</span
+                        <span class="col-name" title={row.raw}>{row.name}</span
                         >
+                        <span class="col-stage">
+                            {#if row.stage}<span class="stage-dot" style="background:{STAGE_COLOUR[row.stage] ?? 'var(--text-2)'}"></span>{STAGE_LABEL[row.stage] ?? row.stage}{:else}—{/if}
+                        </span>
                         <span class="col-input cell-pre"
                             >{row.input
                                 ? row.input.slice(0, 80) +
@@ -96,9 +131,7 @@
                                   (row.output.length > 80 ? "…" : "")
                                 : "—"}</span
                         >
-                        <span class="col-dur"
-                            >{(row.duration_ms / 1000).toFixed(3)}s</span
-                        >
+                        <span class="col-dur">{fmtMs(row.duration_ms)}</span>
                         <span class="col-status" class:err-text={isErr}
                             >{isErr ? "ERROR" : "OK"}</span
                         >
@@ -138,10 +171,49 @@
         text-align: center;
         color: var(--text-2);
     }
+    .tl-summary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 10px;
+    }
     .tl-count {
+        font-size: 12px;
+        color: var(--text-1);
+        margin-right: 6px;
+    }
+    .tchip {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--text-1);
+        background: var(--bg-2);
+        border: 1px solid var(--border-hover);
+        border-radius: 12px;
+        padding: 2px 9px;
+        cursor: pointer;
+    }
+    .tchip strong {
+        color: var(--text-0);
+    }
+    .tchip.active {
+        border-color: var(--text-0);
+        color: var(--text-0);
+    }
+    .col-stage {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
         font-size: 11px;
         color: var(--text-2);
-        margin-bottom: 8px;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+    .stage-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        flex: none;
     }
 
     .tl-table {
@@ -152,7 +224,7 @@
 
     .tl-thead {
         display: grid;
-        grid-template-columns: 28px 140px 1fr 1fr 64px 52px;
+        grid-template-columns: 28px 130px 110px 1fr 1fr 64px 52px;
         gap: 8px;
         padding: 4px 10px;
         font-size: 10px;
@@ -176,7 +248,7 @@
 
     .tl-row {
         display: grid;
-        grid-template-columns: 28px 140px 1fr 1fr 64px 52px;
+        grid-template-columns: 28px 130px 110px 1fr 1fr 64px 52px;
         gap: 8px;
         padding: 7px 10px;
         width: 100%;
@@ -234,8 +306,6 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
-    }
-    .exp-block {
     }
     .exp-label {
         font-size: 9px;

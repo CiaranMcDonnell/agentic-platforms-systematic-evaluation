@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { LangfuseTraceDetail, LangfuseObservation } from "../api";
+    import { displayName, stageOf, STAGE_COLOUR, STAGE_LABEL } from "../traceModel";
 
     interface Props {
         traceData: LangfuseTraceDetail;
@@ -9,6 +10,9 @@
     interface FlatSpan {
         id: string;
         name: string;
+        raw: string;
+        depth: number;
+        stage: string | null;
         type: string;
         level: string;
         start_rel_ms: number;
@@ -22,12 +26,20 @@
         return new Date(s).getTime();
     }
 
-    function flatten(obs: LangfuseObservation[], originMs: number): FlatSpan[] {
+    function flatten(
+        obs: LangfuseObservation[],
+        originMs: number,
+        depth = 0,
+        ancestors: LangfuseObservation[] = [],
+    ): FlatSpan[] {
         const out: FlatSpan[] = [];
         for (const o of obs) {
             out.push({
                 id: o.id,
-                name: o.name || "unnamed",
+                name: displayName(o, ancestors),
+                raw: o.name || "unnamed",
+                depth,
+                stage: stageOf(ancestors, o),
                 type: o.type,
                 level: o.level,
                 start_rel_ms: Math.max(0, parseMs(o.start_time) - originMs),
@@ -35,7 +47,7 @@
                 tokens_total: o.tokens.total,
                 model: o.model,
             });
-            out.push(...flatten(o.children, originMs));
+            out.push(...flatten(o.children, originMs, depth + 1, [...ancestors, o]));
         }
         return out;
     }
@@ -166,7 +178,12 @@
                 {@const isMicro =
                     thresholdPct > 0 && s.duration_ms < microCutoffMs}
                 <div class="tl-row" class:tl-row-micro={isMicro}>
-                    <div class="tl-label" title={s.name}>{s.name}</div>
+                    <span
+                        class="tl-stage"
+                        style="background:{s.stage ? STAGE_COLOUR[s.stage] ?? 'transparent' : 'transparent'}"
+                        title={s.stage ? `Stage: ${STAGE_LABEL[s.stage] ?? s.stage}` : ""}
+                    ></span>
+                    <div class="tl-label" title={s.raw} style="padding-left:{Math.min(s.depth, 6) * 10}px">{s.name}</div>
                     <div class="tl-track">
                         <div
                             class="tl-bar"
@@ -206,6 +223,12 @@
             ><span class="leg-dot" style="background:var(--red)"
             ></span>Error</span
         >
+        <span class="leg-sep"></span>
+        {#each Object.entries(STAGE_LABEL) as [key, label]}
+            <span class="leg"
+                ><span class="leg-strip" style="background:{STAGE_COLOUR[key]}"></span>{label}</span
+            >
+        {/each}
     </div>
 </div>
 
@@ -289,15 +312,15 @@
         font-size: 10px;
         font-family: var(--mono);
         margin-bottom: 4px;
-        padding: 0 100px 0 140px;
+        padding: 0 62px 0 249px;
         flex-shrink: 0;
     }
 
     .tl-grid {
         position: absolute;
         top: 0;
-        left: 140px;
-        right: 100px;
+        left: 249px;
+        right: 62px;
         bottom: 0;
         pointer-events: none;
     }
@@ -327,16 +350,23 @@
     .tl-row-micro {
         opacity: 0.55;
     }
+    .tl-stage {
+        width: 3px;
+        height: 18px;
+        border-radius: 2px;
+        flex-shrink: 0;
+    }
     .tl-label {
-        width: 132px;
+        width: 230px;
         flex-shrink: 0;
         color: var(--text-1);
-        font-size: 11px;
+        font-size: 12px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        text-align: right;
+        text-align: left;
         padding-right: 8px;
+        box-sizing: border-box;
     }
     .tl-track {
         flex: 1;
@@ -381,6 +411,16 @@
         display: flex;
         align-items: center;
         gap: 5px;
+    }
+    .leg-sep {
+        width: 1px;
+        background: var(--border);
+    }
+    .leg-strip {
+        width: 3px;
+        height: 12px;
+        border-radius: 2px;
+        flex-shrink: 0;
     }
     .leg-dot {
         width: 10px;

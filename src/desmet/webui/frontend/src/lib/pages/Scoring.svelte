@@ -346,7 +346,7 @@
       {:else if showLangSmithTab && activeTab === 'langsmith'}
         <LangSmithTraceViewer runId={scoreData.langsmith_run_id!} />
       {:else if scoreData.langfuse_trace_id}
-        <TraceViewer langfuseTraceId={scoreData.langfuse_trace_id} />
+        <TraceViewer langfuseTraceId={scoreData.langfuse_trace_id} repeatIndex={selectedRepeat ?? 0} executionId={selectedItem?.execution_id ?? null} />
       {:else if scoreData.trace?.messages?.length}
         <TraceViewer messages={scoreData.trace.messages} />
       {:else}

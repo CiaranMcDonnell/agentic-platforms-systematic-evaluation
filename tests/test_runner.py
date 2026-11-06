@@ -253,6 +253,29 @@ class TestRunnerStageExecution:
         result = runner.results["test_platform"]["US-001"]
         assert result.status == StoryStatus.COMPLETED
 
+    async def test_story_span_records_repeat_and_execution(self, runner_setup, monkeypatch):
+        """One Langfuse trace holds every repeat; the story span says which."""
+        from contextlib import contextmanager
+
+        from desmet.harness import runner as runner_mod
+
+        spans = []
+
+        @contextmanager
+        def fake_span(trace, name, metadata=None, **kw):
+            spans.append((name, metadata))
+            yield None
+
+        monkeypatch.setattr(runner_mod, "langfuse_span", fake_span)
+        runner, _ = runner_setup
+        runner.config.repeats = 2
+        await runner.run_full_evaluation()
+
+        story = [m for n, m in spans if n.startswith("story-")]
+        assert [m["repeat_index"] for m in story] == [0, 1]
+        assert all(m["platform_id"] == "test_platform" for m in story)
+        assert len({m["execution_id"] for m in story}) == 2
+
     async def test_all_stages_raise_is_not_success(self, runner_setup):
         runner, adapter = runner_setup
         for m in ("generate_requirements", "generate_code", "generate_tests", "build_and_deploy"):

@@ -1,12 +1,15 @@
 <script lang="ts">
     import type { LangfuseObservation } from "../api";
     import { formatContent } from "../format";
+    import { displayName, fmtMs } from "../traceModel";
 
     interface Props {
         observation: LangfuseObservation;
         rootLatency: number;
         depth?: number;
         expandAll?: boolean;
+        /** Ancestors, for naming (an LLM call is named after its agent). */
+        ancestors?: LangfuseObservation[];
     }
 
     let {
@@ -14,6 +17,7 @@
         rootLatency,
         depth = 0,
         expandAll = false,
+        ancestors = [],
     }: Props = $props();
     let expanded = $state(depth < 2);
     // When expandAll toggles true → open; false → reset to depth-based default.
@@ -30,6 +34,12 @@
     let isError = $derived(observation.level === "ERROR");
     let isGeneration = $derived(observation.type === "generation");
     let hasTokens = $derived(observation.tokens.total > 0);
+    let name = $derived(displayName(observation, ancestors));
+    // Detail box only when it adds something beyond the header row.
+    let hasDetail = $derived(
+        hasTokens || !!observation.model || !!observation.status_message ||
+        !!observation.input || !!observation.output,
+    );
 </script>
 
 <div class="span-node" style="margin-left: {depth * 20}px;">
@@ -39,25 +49,21 @@
         onclick={() => (expanded = !expanded)}
     >
         <span class="span-icon">{isGeneration ? "\u2728" : "\u{1F4C2}"}</span>
-        <span class="span-name">{observation.name || "unnamed"}</span>
+        <span class="span-name" title={observation.name || "unnamed"}>{name}</span>
         <div class="span-bar-track">
             <div class="span-bar-fill" style="width: {barWidth}%;"></div>
         </div>
-        <span class="span-stat"
-            >{(observation.latency_ms / 1000).toFixed(2)}s</span
-        >
+        <span class="span-stat">{fmtMs(observation.latency_ms)}</span>
         {#if hasTokens}
             <span class="span-stat tok"
                 >{observation.tokens.total.toLocaleString()} tok</span
             >
         {/if}
-        {#if observation.model}
-            <span class="span-stat model">{observation.model}</span>
-        {/if}
         <span class="span-chevron">{expanded ? "\u25BC" : "\u25B6"}</span>
     </button>
 
     {#if expanded}
+        {#if hasDetail}
         <div class="span-body">
             <div class="span-meta">
                 <div class="meta-cell">
@@ -115,6 +121,7 @@
                 </details>
             {/if}
         </div>
+        {/if}
 
         {#if observation.children.length > 0}
             {#each observation.children as child (child.id)}
@@ -123,6 +130,7 @@
                     {rootLatency}
                     depth={depth + 1}
                     {expandAll}
+                    ancestors={[...ancestors, observation]}
                 />
             {/each}
         {/if}

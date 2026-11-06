@@ -1,11 +1,13 @@
 <script lang="ts">
-    import { onMount } from "svelte";
     import { fetchLangfuseTrace } from "../api";
     import type { LangfuseTraceDetail, LangfuseObservation } from "../api";
     import SpanNode from "./SpanNode.svelte";
     import TimelineView from "./TimelineView.svelte";
     import MessageThreadView from "./MessageThreadView.svelte";
     import ToolsLogView from "./ToolsLogView.svelte";
+    import {
+        scopeToRepeat, sortTree, sumTokens, sumCost, countWhere, models, fmtMs,
+    } from "../traceModel";
 
     interface Message {
         role?: string;
@@ -15,72 +17,94 @@
     interface Props {
         messages?: Message[];
         langfuseTraceId?: string | null;
+        /** Repeat within its run (0-based): the trace holds every repeat. */
+        repeatIndex?: number | null;
+        executionId?: string | null;
     }
 
-    let { messages = [], langfuseTraceId = null }: Props = $props();
+    let {
+        messages = [],
+        langfuseTraceId = null,
+        repeatIndex = null,
+        executionId = null,
+    }: Props = $props();
 
     let traceData = $state<LangfuseTraceDetail | null>(null);
     let loading = $state(false);
     let error = $state("");
+    let wholeTrace = $state(false);
 
-    // Tab state
-    type Tab = "timeline" | "messages" | "tools" | "spans";
+    // (Re)load whenever the trace changes: the viewer stays mounted while
+    // the scoring page moves from one execution to the next.
+    let loadSeq = 0;
+    $effect(() => {
+        const id = langfuseTraceId;
+        traceData = null;
+        error = "";
+        if (!id) return;
+        const seq = ++loadSeq;
+        loading = true;
+        fetchLangfuseTrace(id)
+            .then((data) => {
+                if (seq !== loadSeq) return;
+                if ((data as any).error) error = (data as any).error;
+                else traceData = data;
+            })
+            .catch(() => {
+                if (seq === loadSeq) error = "Failed to load Langfuse trace";
+            })
+            .finally(() => {
+                if (seq === loadSeq) loading = false;
+            });
+    });
+
+    // The execution being scored: its repeat's story span, unless the
+    // whole trace (every repeat) is asked for.
+    let scope = $derived(
+        traceData
+            ? scopeToRepeat(traceData, { repeatIndex, executionId })
+            : null,
+    );
+    let view = $derived.by((): LangfuseTraceDetail | null => {
+        if (!traceData || !scope) return null;
+        if (!wholeTrace || scope.count <= 1) return scope.data;
+        return { ...traceData, observations: sortTree(traceData.observations) };
+    });
+
+    type Tab = "timeline" | "steps" | "tools" | "spans";
     let activeTab = $state<Tab>("timeline");
+    const TAB_LABEL: Record<Tab, string> = {
+        timeline: "Timeline",
+        steps: "Steps",
+        tools: "Tools",
+        spans: "Spans",
+    };
 
-    // Spans tab controls
     let expandAll = $state(false);
     type SpanFilter = "all" | "llm" | "tool" | "error";
     let spanFilter = $state<SpanFilter>("all");
 
-    // Derived summary stats (unchanged from original)
-    let tokens = $derived(
-        traceData
-            ? sumTokens(traceData.observations)
-            : { input: 0, output: 0, total: 0 },
-    );
-    let gens = $derived(
-        traceData ? countGenerations(traceData.observations) : 0,
-    );
-    let errs = $derived(traceData ? countErrors(traceData.observations) : 0);
-    let spanCount = $derived(traceData ? countObs(traceData.observations) : 0);
-    let totalCost = $derived(
-        traceData ? traceData.trace.cost || sumCost(traceData.observations) : 0,
-    );
+    let obs = $derived(view?.observations ?? []);
+    let tokens = $derived(sumTokens(obs));
+    let llmCalls = $derived(countWhere(obs, (o) => o.type === "generation"));
+    let toolCalls = $derived(countWhere(obs, (o) => o.type === "tool"));
+    let errs = $derived(countWhere(obs, (o) => o.level === "ERROR"));
+    let cost = $derived(sumCost(obs));
+    let modelList = $derived(models(obs));
+    let durationMs = $derived(view?.trace.latency_ms ?? 0);
 
-    // Filtered observations for Spans tab
-    let filteredObs = $derived(
-        traceData ? filterObs(traceData.observations, spanFilter) : [],
-    );
-    let filteredCount = $derived(countObs(filteredObs));
-    // Reset expandAll when leaving Spans tab so the button label stays consistent.
+    let filteredObs = $derived(filterObs(obs, spanFilter));
+    let filteredCount = $derived(countWhere(filteredObs, () => true));
     $effect(() => {
         if (activeTab !== "spans") expandAll = false;
     });
 
-    onMount(async () => {
-        if (!langfuseTraceId) return;
-        loading = true;
-        try {
-            const data = await fetchLangfuseTrace(langfuseTraceId);
-            if ((data as any).error) {
-                error = (data as any).error;
-            } else {
-                traceData = data;
-            }
-        } catch (e) {
-            error = "Failed to load Langfuse trace";
-        }
-        loading = false;
-    });
-
-    // ── Helpers ────────────────────────────────────────────────
-
     function filterObs(
-        obs: LangfuseObservation[],
+        list: LangfuseObservation[],
         filter: SpanFilter,
     ): LangfuseObservation[] {
-        if (filter === "all") return obs;
-        return obs.flatMap((o) => {
+        if (filter === "all") return list;
+        return list.flatMap((o) => {
             const filteredChildren = filterObs(o.children, filter);
             const matches =
                 (filter === "llm" && o.type === "generation") ||
@@ -92,121 +116,63 @@
             return [];
         });
     }
-
-    function countErrors(obs: LangfuseObservation[]): number {
-        let n = 0;
-        for (const o of obs) {
-            if (o.level === "ERROR") n++;
-            n += countErrors(o.children);
-        }
-        return n;
-    }
-    function countObs(obs: LangfuseObservation[]): number {
-        let n = obs.length;
-        for (const o of obs) n += countObs(o.children);
-        return n;
-    }
-    function sumTokens(obs: LangfuseObservation[]): {
-        input: number;
-        output: number;
-        total: number;
-    } {
-        let input = 0,
-            output = 0,
-            total = 0;
-        for (const o of obs) {
-            input += o.tokens.input;
-            output += o.tokens.output;
-            total += o.tokens.total;
-            const c = sumTokens(o.children);
-            input += c.input;
-            output += c.output;
-            total += c.total;
-        }
-        return { input, output, total };
-    }
-    function countGenerations(obs: LangfuseObservation[]): number {
-        let n = 0;
-        for (const o of obs) {
-            if (o.type === "generation") n++;
-            n += countGenerations(o.children);
-        }
-        return n;
-    }
-    function sumCost(obs: LangfuseObservation[]): number {
-        let c = 0;
-        for (const o of obs) {
-            c += o.cost || 0;
-            c += sumCost(o.children);
-        }
-        return c;
-    }
 </script>
 
 {#if langfuseTraceId && loading}
-    <div class="trace-status">Loading Langfuse trace...</div>
+    <div class="trace-status">Loading Langfuse trace…</div>
 {:else if langfuseTraceId && error}
     <div class="trace-status trace-err">{error}</div>
-{:else if traceData}
+{:else if view && scope}
     <div class="trace-wrap">
-        <!-- Summary pills -->
+        {#if scope.count > 1}
+            <div class="scope-note">
+                {#if wholeTrace}
+                    Showing <strong>all {scope.count} repeats</strong> in this Langfuse trace.
+                {:else}
+                    Showing <strong>repeat {scope.shown} of {scope.count}</strong>: the run's repeats share one Langfuse trace.
+                    {#if scope.matchedBy === "order"}<span class="dim" title="Matched by start order; runs after 2026-11-06 record the repeat on the span">matched by start order</span>{/if}
+                {/if}
+                <button class="link" onclick={() => (wholeTrace = !wholeTrace)}>
+                    {wholeTrace ? `Show only repeat ${scope.shown}` : "Show whole trace"}
+                </button>
+            </div>
+        {/if}
+
+        <!-- Summary of the execution shown -->
         <div class="trace-pills">
-            <div class="pill">
-                <span class="pill-lbl">Tokens In</span><span class="pill-val"
-                    >{tokens.input.toLocaleString()}</span
-                >
-            </div>
-            <div class="pill">
-                <span class="pill-lbl">Tokens Out</span><span class="pill-val"
-                    >{tokens.output.toLocaleString()}</span
-                >
-            </div>
-            <div class="pill">
-                <span class="pill-lbl">Total Tokens</span><span class="pill-val"
-                    >{tokens.total.toLocaleString()}</span
-                >
-            </div>
-            {#if totalCost > 0}
-                <div class="pill">
-                    <span class="pill-lbl">Est. Cost</span><span
-                        class="pill-val">${totalCost.toFixed(4)}</span
-                    >
+            <div class="pill"><span class="pill-lbl">Duration</span><span class="pill-val">{fmtMs(durationMs)}</span></div>
+            <div class="pill"><span class="pill-lbl">LLM calls</span><span class="pill-val">{llmCalls}</span></div>
+            <div class="pill" title="Tool spans in the trace; the harness count in the stored results can differ, as not every tool call is traced as a tool span"><span class="pill-lbl">Tool spans</span><span class="pill-val">{toolCalls}</span></div>
+            <div class="pill"><span class="pill-lbl">Tokens in</span><span class="pill-val">{tokens.input.toLocaleString()}</span></div>
+            <div class="pill"><span class="pill-lbl">Tokens out</span><span class="pill-val">{tokens.output.toLocaleString()}</span></div>
+            {#if cost > 0}
+                <div class="pill" title="Langfuse estimate; the harness cost is in the stored results">
+                    <span class="pill-lbl">Est. cost</span><span class="pill-val">${cost.toFixed(3)}</span>
                 </div>
             {/if}
-            <div class="pill">
-                <span class="pill-lbl">LLM Calls</span><span class="pill-val"
-                    >{gens}</span
-                >
-            </div>
-            <div class="pill">
-                <span class="pill-lbl">Spans</span><span class="pill-val"
-                    >{spanCount}</span
-                >
-            </div>
             {#if errs > 0}
-                <div class="pill pill-err">
-                    <span class="pill-lbl">Errors</span><span class="pill-val"
-                        >{errs}</span
-                    >
+                <div class="pill pill-err"><span class="pill-lbl">Errors</span><span class="pill-val">{errs}</span></div>
+            {/if}
+            {#if modelList.length}
+                <div class="model-note" title="Model used by the LLM calls shown">
+                    {modelList.join(", ")}
                 </div>
             {/if}
         </div>
 
         <!-- Tab bar -->
-        <div class="tab-bar">
-            {#each ["timeline", "messages", "tools", "spans"] as Tab[] as tab}
+        <div class="tab-bar" role="tablist">
+            {#each ["timeline", "steps", "tools", "spans"] as Tab[] as tab}
                 <button
+                    role="tab"
+                    aria-selected={activeTab === tab}
                     class="tab-btn"
                     class:active={activeTab === tab}
                     onclick={() => (activeTab = tab)}
                 >
-                    {tab === "timeline"
-                        ? "⏱ Timeline"
-                        : tab === "messages"
-                          ? "💬 Messages"
-                          : tab === "tools"
-                            ? "🔧 Tools"
-                            : "🌲 Spans"}
+                    {TAB_LABEL[tab]}
+                    {#if tab === "tools"}<span class="tab-count">{toolCalls}</span>{/if}
+                    {#if tab === "steps"}<span class="tab-count">{llmCalls + toolCalls}</span>{/if}
                 </button>
             {/each}
         </div>
@@ -214,40 +180,24 @@
         <!-- Tab content -->
         <div class="tab-content">
             {#if activeTab === "timeline"}
-                <TimelineView {traceData} />
-            {:else if activeTab === "messages"}
+                <TimelineView traceData={view} />
+            {:else if activeTab === "steps"}
                 <div class="scroll-area">
-                    <MessageThreadView {traceData} />
+                    <MessageThreadView traceData={view} />
                 </div>
             {:else if activeTab === "tools"}
                 <div class="scroll-area">
-                    <ToolsLogView {traceData} />
+                    <ToolsLogView traceData={view} />
                 </div>
             {:else}
-                <!-- Spans tab: expand-all + filter chips -->
                 <div class="spans-controls">
-                    <button
-                        class="ctrl-btn"
-                        onclick={() => {
-                            expandAll = !expandAll;
-                        }}
-                    >
-                        {expandAll ? "Collapse All" : "Expand All"}
+                    <button class="ctrl-btn" onclick={() => (expandAll = !expandAll)}>
+                        {expandAll ? "Collapse all" : "Expand all"}
                     </button>
                     <div class="filter-chips">
                         {#each ["all", "llm", "tool", "error"] as SpanFilter[] as f}
-                            <button
-                                class="chip"
-                                class:active={spanFilter === f}
-                                onclick={() => (spanFilter = f)}
-                            >
-                                {f === "all"
-                                    ? "All"
-                                    : f === "llm"
-                                      ? "LLM"
-                                      : f === "tool"
-                                        ? "Tool"
-                                        : "Error"}
+                            <button class="chip" class:active={spanFilter === f} onclick={() => (spanFilter = f)}>
+                                {f === "all" ? "All" : f === "llm" ? "LLM" : f === "tool" ? "Tool" : "Error"}
                             </button>
                         {/each}
                     </div>
@@ -255,12 +205,8 @@
                 </div>
                 <div class="scroll-area">
                     <div class="trace-tree">
-                        {#each filteredObs as obs (obs.id)}
-                            <SpanNode
-                                observation={obs}
-                                rootLatency={traceData.trace.latency_ms}
-                                {expandAll}
-                            />
+                        {#each filteredObs as o (o.id)}
+                            <SpanNode observation={o} rootLatency={view.trace.latency_ms} {expandAll} />
                         {/each}
                     </div>
                 </div>
@@ -291,6 +237,56 @@
         display: flex;
         flex-direction: column;
         overflow: hidden;
+    }
+
+    /* ── Scope note ────────────────── */
+    .scope-note {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--text-1);
+        background: color-mix(in srgb, var(--blue) 10%, var(--bg-2));
+        border: 1px solid color-mix(in srgb, var(--blue) 35%, var(--border));
+        border-radius: 6px;
+        padding: 7px 12px;
+        margin-bottom: 12px;
+        flex-shrink: 0;
+    }
+    .scope-note strong {
+        color: var(--text-0);
+    }
+    .scope-note .dim {
+        color: var(--text-2);
+        font-size: 11px;
+    }
+    .link {
+        margin-left: auto;
+        background: none;
+        border: none;
+        color: var(--text-1);
+        font: inherit;
+        font-size: 12px;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        cursor: pointer;
+    }
+    .link:hover {
+        color: var(--text-0);
+    }
+    .model-note {
+        align-self: center;
+        margin-left: auto;
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--text-2);
+    }
+    .tab-count {
+        margin-left: 6px;
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--text-2);
     }
 
     /* ── Summary pills ─────────────── */
