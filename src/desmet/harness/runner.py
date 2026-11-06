@@ -37,7 +37,7 @@ from desmet.harness.story_loader import prepare_stage_context
 from desmet.adapters._shared.validation import BASELINE_FILES_NAME
 
 from .adapter import BasePlatformAdapter
-from .auto_rubric import compute_auto_rubric_scores
+from .auto_rubric import compute_auto_rubric_scores, outcome_rubric_scores
 from .context import StageContext
 from .manifest import collect_manifest
 from .metrics import MetricsCollector, SetupMetrics, StageMetrics, StoryMetrics
@@ -860,8 +860,9 @@ class EvaluationRunner:
                     )
                     result.framework_metrics = agg
                     # Auto-compute the three trace-derivable rubric
-                    # dimensions.  The other two (pipeline_completeness,
-                    # autonomy) stay manual via the webui Scoring page.
+                    # dimensions.  pipeline_completeness and time_efficiency
+                    # come from the outcome in _record_story_metrics;
+                    # autonomy stays manual via the webui Scoring page.
                     # Skipped when all_fm is empty (total early failure):
                     # without framework metrics the rubric has no signal.
                     # `all(...)` is vacuously True on a dict containing only
@@ -1001,6 +1002,22 @@ class EvaluationRunner:
 
     def _record_story_metrics(self, platform_id, story, result):
         """Record story-level metrics from the completed StoryResult."""
+        # Outcome-derived rubric dimensions, now that timing and totals are
+        # final; never over a score that is already set.
+        stages = result.raw_result if isinstance(result.raw_result, dict) else {}
+        stage_success = {
+            name: bool(getattr(sr, "success", False)) for name, sr in stages.items()
+        }
+        scored = {s.dimension for s in result.scores}
+        for dim, val in outcome_rubric_scores(
+            stage_success,
+            stages_expected=len(result.expected_stages) or len(stage_success),
+            wall_clock_seconds=result.wall_clock_seconds,
+            tokens_total=result.tokens_total,
+            time_budget_seconds=story.time_budget_seconds,
+        ).items():
+            if dim not in scored:
+                result.add_score(dim, val)
         metrics = StoryMetrics.from_story_result(
             result,
             time_budget_seconds=story.time_budget_seconds,

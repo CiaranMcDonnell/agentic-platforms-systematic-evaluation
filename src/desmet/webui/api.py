@@ -1519,6 +1519,13 @@ async def recompute_scores(run_id: str | None = None):
         raise HTTPException(status_code=404, detail="No run found")
 
     budgets = _story_budgets()
+    from desmet.harness.metrics import backfill_outcome_rubric
+    try:
+        backfill_outcome_rubric(store, target_run, budgets)
+    except KeyError as e:
+        raise HTTPException(
+            status_code=409, detail=f"No time budget known for story {e.args[0]}"
+        ) from e
     exec_df = store.get_executions(target_run)
     platforms = sorted({str(pid) for pid in exec_df["platform_id"].unique()})
 

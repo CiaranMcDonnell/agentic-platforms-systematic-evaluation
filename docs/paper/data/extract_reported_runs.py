@@ -38,7 +38,7 @@ from pathlib import Path
 
 import yaml
 
-from desmet.harness.metrics import recompute_platform_likert_from_store
+from desmet.harness.metrics import backfill_outcome_rubric, recompute_platform_likert_from_store
 from desmet.harness.store import ResultStore
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -230,6 +230,9 @@ def main(argv: list[str]) -> int:
             unknown = [p for p in seg_platforms if p not in PLATFORMS]
             if unknown:
                 failures.append(f"{label}: run {run_id} selects unknown platforms {unknown}")
+            # Runs recorded before the harness derived pipeline completeness
+            # and time efficiency get them from their stored outcome first.
+            backfill_outcome_rubric(store, run_id, budgets)
             scores = {
                 p: recompute_platform_likert_from_store(store, run_id, p, budgets)
                 for p in seg_platforms if p in PLATFORMS

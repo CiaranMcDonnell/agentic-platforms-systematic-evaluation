@@ -660,6 +660,53 @@ class EvaluationMetrics:
         }
 
 
+PIPELINE_STAGES = ("requirements", "codegen", "testing", "deploy")
+
+
+def backfill_outcome_rubric(
+    store: Any,
+    run_id: str,
+    story_budgets: dict[str, float],
+) -> int:
+    """Fill ``rubric_pipeline_completeness`` / ``rubric_time_efficiency``
+    for a stored run's executions from their recorded outcome.
+
+    For runs recorded before the harness derived these two dimensions.
+    Only empty cells are filled: a score the evaluator set is never
+    overwritten.  Returns the number of executions updated.  A story
+    missing from *story_budgets* raises ``KeyError(story_id)``.
+    """
+    import pandas as _pd
+
+    from desmet.harness.auto_rubric import outcome_rubric_scores
+
+    exec_df = store.get_executions(run_id)
+    stage_df = store.get_stage_executions(run_id)
+    updated = 0
+    for _, row in exec_df.iterrows():
+        missing = {
+            dim for dim in ("pipeline_completeness", "time_efficiency")
+            if _pd.isna(row[f"rubric_{dim}"])
+        }
+        if not missing:
+            continue
+        stages = stage_df[stage_df["execution_id"] == row["execution_id"]]
+        stage_success = {str(s["stage_name"]): bool(s["success"]) for _, s in stages.iterrows()}
+        tin, tout = row["tokens_input"], row["tokens_output"]
+        scores = outcome_rubric_scores(
+            stage_success,
+            stages_expected=len(PIPELINE_STAGES),
+            wall_clock_seconds=None if _pd.isna(row["wall_clock_seconds"]) else float(row["wall_clock_seconds"]),
+            tokens_total=None if _pd.isna(tin) or _pd.isna(tout) else int(tin) + int(tout),
+            time_budget_seconds=story_budgets[str(row["story_id"])],
+        )
+        cols = {f"rubric_{dim}": val for dim, val in scores.items() if dim in missing}
+        if cols:
+            store.update_scores(str(row["execution_id"]), cols)
+            updated += 1
+    return updated
+
+
 def recompute_platform_likert_from_store(
     store: Any,
     run_id: str,

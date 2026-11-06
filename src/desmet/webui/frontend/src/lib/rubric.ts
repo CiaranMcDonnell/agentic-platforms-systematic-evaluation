@@ -18,7 +18,7 @@ export const RUBRIC_DIMS: RubricDim[] = [
     id: 'pipeline_completeness',
     short: 'Pipeline',
     full: 'Pipeline completeness',
-    help: 'Stages completed end-to-end without manual bridging (manual score)',
+    help: 'Share of the four stages that passed; runs are unattended, so none is bridged by hand (derived from the outcome)',
   },
   {
     id: 'tool_integration',
@@ -36,13 +36,13 @@ export const RUBRIC_DIMS: RubricDim[] = [
     id: 'time_efficiency',
     short: 'Time',
     full: 'Time efficiency',
-    help: 'Wall-clock and token cost relative to budget',
+    help: 'Wall-clock time and tokens against the scenario budgets, 300 s and 100k tokens for US-001 (derived from the outcome)',
   },
   {
     id: 'autonomy',
     short: 'Autonomy',
     full: 'Autonomy',
-    help: 'Inverse of the human interventions needed (manual score)',
+    help: 'Inverse of the human interventions needed. Manual: unattended runs log no interventions, so the evaluator judges it from the trace',
   },
   {
     id: 'trace_quality',
