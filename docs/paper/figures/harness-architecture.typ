@@ -28,6 +28,7 @@
   let (x-fill, x-stroke) = pal.external
   let (o-fill, o-stroke) = pal.io
   set text(size: 7.5pt, hyphenate: false)
+  set par(justify: false)
   diagram(
     spacing: (8pt, 30pt),
     node-stroke: 0.7pt,
@@ -76,6 +77,6 @@
   scope: "parent",
   placement: top,
   kind: image,
-  arch-diagram(palettes.current),
-  caption: [Harness architecture by where each part runs. Agent code runs only in the platform's container, one `docker exec` process per stage (orange); the runner, the scenario loader, verification and the store run on the harness host (blue and purple); the model, the deploy host and the trace server are external (green). The hidden acceptance tests are never placed in the agent's workspace, and verification runs after the agent's last stage has exited.],
+  arch-diagram(palettes.ramp),
+  caption: [Harness architecture by where each part runs; the darker the lane, the closer to the agent's code. Agent code runs only in the platform's container (darkest), one `docker exec` process per stage; the runner, the scenario loader, verification and the store run on the harness host; the model, the deploy host and the trace server are external (palest). The hidden acceptance tests are never placed in the agent's workspace, and verification runs after the agent's last stage has exited.],
 ) <fig-arch>
