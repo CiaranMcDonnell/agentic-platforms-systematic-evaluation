@@ -358,8 +358,15 @@ class GoogleADKAdapter(ToolAgentAdapter):
             duration_ms = (time.monotonic() - t0) * 1000
             collector.record_llm_response(raw_usage=None, duration_ms=duration_ms)
 
-            # Extract plan from session state
-            plan_data = session.state.get("plan")
+            # Extract plan from session state.  ``create_session`` returns a
+            # deep copy, so the local ``session`` never sees the runner's
+            # writes — re-fetch the stored session to read ``output_key``.
+            stored = await session_svc.get_session(
+                app_name="desmet_planner",
+                user_id="eval",
+                session_id=session.id,
+            )
+            plan_data = stored.state.get("plan") if stored is not None else None
             if isinstance(plan_data, ImplementationPlan):
                 plan = plan_data
             elif isinstance(plan_data, dict):

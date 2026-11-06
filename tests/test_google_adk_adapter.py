@@ -310,6 +310,51 @@ async def test_planner_spent_budget_skips_the_loop(monkeypatch, tmp_path):
     assert success is False
 
 
+async def test_structured_plan_read_from_stored_session(monkeypatch):
+    """The structured plan lands in the *stored* session (create_session
+    returns a copy). It must be read from there, so no free-text fallback runs."""
+    pytest.importorskip("google.adk")
+    from types import SimpleNamespace
+
+    import google.adk.runners
+
+    from desmet.adapters._shared.observation import ObservationCollector
+    from desmet.adapters._shared.retry import ProgressReporter
+    from desmet.adapters.sdk.google_adk import GoogleADKAdapter
+    from desmet.harness.trace import AgentTrace
+
+    apps: list[str] = []
+
+    class FakeRunner:
+        def __init__(self, *, app_name, session_service, **kw):
+            self.app_name = app_name
+            self.svc = session_service
+
+        async def run_async(self, *, user_id, session_id, **kw):
+            apps.append(self.app_name)
+            # What ADK's output_key does: write into the service's stored session.
+            stored = self.svc.sessions[self.app_name][user_id][session_id]
+            stored.state["plan"] = {
+                "steps": ["write app.py"], "files_to_create": ["app.py"], "files_to_modify": [],
+            }
+            yield SimpleNamespace(
+                content=None,
+                usage_metadata={"prompt_token_count": 40, "candidates_token_count": 5},
+            )
+
+    monkeypatch.setattr(google.adk.runners, "Runner", FakeRunner)
+    adapter = GoogleADKAdapter(config={"model": "gemini-2.5-flash"})
+    adapter._model_id = "gemini-2.5-flash"
+    collector = ObservationCollector(AgentTrace())
+    plan = await adapter._run_planner(
+        "codegen", "p", collector, ProgressReporter(callback=None, collector=collector),
+    )
+    assert collector.trace.metadata["plan_source"] == "structured"
+    assert apps == ["desmet_planner"]
+    assert plan.files_to_create == ["app.py"]
+    assert collector.trace.metadata["llm_calls"] == 1
+
+
 async def test_freetext_planner_fallback_records_usage(monkeypatch):
     """When the structured planner fails, the free-text fallback's paid call
     must be counted (tokens + shared LLM-call budget), like the structured one."""
