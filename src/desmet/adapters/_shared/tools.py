@@ -564,6 +564,43 @@ def _list_directory(workspace: Path, path: str = ".") -> str:
 
 _SHELL_TIMEOUT = 120  # mermaid rendering w/ Puppeteer needs >30s
 
+# pytest's final summary line, with or without the ``=`` rule (``-q``):
+#   "==== 2 failed, 44 passed, 1 warning in 0.31s ===="  /  "46 passed in 0.12s"
+#   "==== no tests ran in 0.01s ===="
+_PYTEST_SUMMARY_RE = re.compile(
+    r"^=*\s*(?P<body>(?:\d+ [a-z]+(?:, )?)+|no tests ran) in [\d.]+s\b.*$",
+    re.MULTILINE,
+)
+_PYTEST_COUNT_RE = re.compile(r"(\d+) (passed|failed|errors?)\b")
+
+#: Last pytest summary printed by an agent ``execute_shell`` call in this
+#: process (one container process runs one stage): (run, passed, failed).
+_last_pytest: tuple[int, int, int] | None = None
+
+
+def _note_pytest_summary(output: str) -> None:
+    """Remember the last pytest summary in *output* (the full, untruncated
+    output), as the agent's own reported test result for the stage."""
+    global _last_pytest
+    matches = list(_PYTEST_SUMMARY_RE.finditer(output))
+    if not matches:
+        return
+    counts = {"passed": 0, "failed": 0, "error": 0}
+    for n, kind in _PYTEST_COUNT_RE.findall(matches[-1].group("body")):
+        counts[kind.rstrip("s") if kind.startswith("error") else kind] += int(n)
+    failed = counts["failed"] + counts["error"]
+    _last_pytest = (counts["passed"] + failed, counts["passed"], failed)
+
+
+def last_pytest_report() -> tuple[int, int, int] | None:
+    """(run, passed, failed) from the agent's last pytest run, or None."""
+    return _last_pytest
+
+
+def reset_pytest_report() -> None:
+    global _last_pytest
+    _last_pytest = None
+
 
 def _execute_shell(workspace: Path, command: str, *, stage: str | None = None) -> str:
     """Run a shell command locally inside the workspace.
@@ -591,6 +628,7 @@ def _execute_shell(workspace: Path, command: str, *, stage: str | None = None) -
             timeout=_SHELL_TIMEOUT,
         )
         output = result.stdout + result.stderr
+        _note_pytest_summary(output)
         if len(output) > 2000:
             output = output[:1000] + "\n...(truncated)...\n" + output[-800:]
         # Surface non-zero exit codes explicitly so the agent can tell

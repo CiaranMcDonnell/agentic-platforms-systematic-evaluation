@@ -588,9 +588,12 @@ def _timed_out_result(
     result.cost_usd = (
         estimate_cost(model, input_tokens=tokens_seen) if model and tokens_seen else 0.0
     )
-    result.framework_metrics = {"timed_out": 1.0, "llm_calls": None, "budget_exhausted": 0.0}
-    if deadline_hits_seen:
-        result.framework_metrics["llm_deadline_hits"] = float(deadline_hits_seen)
+    result.framework_metrics = {
+        "timed_out": 1.0,
+        "llm_calls": None,
+        "budget_exhausted": 0.0,
+        "llm_deadline_hits": float(deadline_hits_seen),
+    }
     if resource_summary is not None:
         result.resource_metrics = resource_summary.to_dict()
     return result

@@ -15,6 +15,7 @@ from __future__ import annotations
 from abc import abstractmethod
 
 from desmet.adapters._shared.budget import llm_calls_used, usage_fallback
+from desmet.adapters._shared.deadline import reset_deadline_hits
 from desmet.adapters._shared.observation import ObservationCollector, ObservationRequirements
 from desmet.adapters._shared.prompts import (
     build_codegen_prompt,
@@ -24,7 +25,13 @@ from desmet.adapters._shared.prompts import (
     build_testing_prompt,
 )
 from desmet.adapters._shared.retry import ProgressReporter, RetryPolicy
-from desmet.adapters._shared.tools import ToolFormat, create_tools, reset_loop_tracker
+from desmet.adapters._shared.tools import (
+    ToolFormat,
+    create_tools,
+    last_pytest_report,
+    reset_loop_tracker,
+    reset_pytest_report,
+)
 from desmet.adapters._shared.tracing import (
     build_stage_result,
     compute_framework_metrics,
@@ -41,6 +48,15 @@ from desmet.harness.results import (
     StageResult,
     TestResult,
 )
+
+
+def _reported_tests(result_cls: type[StageResult]) -> dict[str, int | None]:
+    """The agent's own last pytest counts, for the testing stage only."""
+    if not issubclass(result_cls, TestResult):
+        return {}
+    report = last_pytest_report()
+    run, passed, failed = report if report is not None else (None, None, None)
+    return {"tests_run": run, "tests_passed": passed, "tests_failed": failed}
 
 
 class ToolAgentAdapter(BasePlatformAdapter):
@@ -102,6 +118,8 @@ class ToolAgentAdapter(BasePlatformAdapter):
         import logging
 
         reset_loop_tracker()
+        reset_pytest_report()
+        reset_deadline_hits()
         trace = start_trace()
         workspace_before = snapshot_workspace(str(context.workspace))
         try:
@@ -192,6 +210,7 @@ class ToolAgentAdapter(BasePlatformAdapter):
                 workspace_changed=(
                     snapshot_workspace(str(context.workspace)) != workspace_before
                 ),
+                **_reported_tests(result_cls),
             )
         except Exception as e:
             finish_trace(trace, error=str(e))
@@ -213,6 +232,7 @@ class ToolAgentAdapter(BasePlatformAdapter):
                 iterations=iterations,
                 error_message=str(e),
                 framework_metrics=fm,
+                **_reported_tests(result_cls),
             )
 
     # ── Concrete SDLC stage methods ──────────────────────────────────────

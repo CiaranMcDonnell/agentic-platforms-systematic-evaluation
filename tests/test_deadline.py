@@ -155,7 +155,8 @@ def test_hits_reported_in_framework_metrics():
     from desmet.adapters._shared.tracing import compute_framework_metrics
     from desmet.harness.trace import AgentTrace
 
-    assert "llm_deadline_hits" not in compute_framework_metrics(AgentTrace(), 10)
+    # Always present: 0 is distinct from pre-deadline data (key absent).
+    assert compute_framework_metrics(AgentTrace(), 10)["llm_deadline_hits"] == 0.0
     dl._note_hit(180.0, 0, 1)
     assert compute_framework_metrics(AgentTrace(), 10)["llm_deadline_hits"] == 1.0
 

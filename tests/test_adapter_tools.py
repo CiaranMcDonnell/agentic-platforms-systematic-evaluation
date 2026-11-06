@@ -1033,3 +1033,60 @@ class TestGoogleADKToolFormat:
         assert "check_completion" not in exec_names
         assert "check_completion" in rev_names
         assert "read_file" in rev_names
+
+
+# ── Agent-reported pytest result (TestResult.tests_*) ──────────────────────
+
+
+@pytest.mark.parametrize(
+    ("output", "expected"),
+    [
+        ("....\n46 passed in 0.12s\n", (46, 46, 0)),
+        ("===== 2 failed, 44 passed, 1 warning in 0.31s =====", (46, 44, 2)),
+        ("== 1 failed, 3 passed, 2 skipped, 1 error in 1.20s (0:00:01) ==", (5, 3, 2)),
+        ("===== 3 passed, 1 xpassed, 2 deselected in 0.05s =====", (3, 3, 0)),
+        ("===== no tests ran in 0.01s =====", (0, 0, 0)),
+        ("== 5 passed in 0.1s ==\nlater\n== 1 failed, 5 passed in 0.2s ==", (6, 5, 1)),
+    ],
+)
+def test_pytest_summary_parsed(output, expected):
+    from desmet.adapters._shared import tools
+
+    tools.reset_pytest_report()
+    tools._note_pytest_summary(output)
+    assert tools.last_pytest_report() == expected
+
+
+def test_non_pytest_output_leaves_report_unset():
+    from desmet.adapters._shared import tools
+
+    tools.reset_pytest_report()
+    tools._note_pytest_summary("Ran 3 tests in 0.001s\n\nOK\nbuilt in 2.0s")
+    assert tools.last_pytest_report() is None
+
+
+def test_execute_shell_records_pytest_summary_before_truncation(workspace):
+    from desmet.adapters._shared import tools
+
+    tools.reset_pytest_report()
+    # Long output gets truncated for the agent; the count is still captured.
+    cmd = "python -c \"print('x' * 5000); print('=== 1 failed, 9 passed in 0.5s ===')\""
+    _execute_shell(workspace, cmd)
+    assert tools.last_pytest_report() == (10, 9, 1)
+
+
+def test_testing_stage_result_carries_reported_counts():
+    from desmet.adapters._shared import tools
+    from desmet.adapters._shared.base import _reported_tests
+    from desmet.harness.results import CodeResult, TestResult
+
+    tools.reset_pytest_report()
+    assert _reported_tests(TestResult) == {
+        "tests_run": None, "tests_passed": None, "tests_failed": None,
+    }
+    tools._note_pytest_summary("12 passed in 0.2s")
+    assert _reported_tests(TestResult) == {
+        "tests_run": 12, "tests_passed": 12, "tests_failed": 0,
+    }
+    assert _reported_tests(CodeResult) == {}
+    tools.reset_pytest_report()

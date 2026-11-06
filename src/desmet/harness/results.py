@@ -183,15 +183,18 @@ class TestResult(StageResult):
     """Result of the testing stage."""
 
     test_files: list[str] = field(default_factory=list)
-    tests_run: int = 0
-    tests_passed: int = 0
-    tests_failed: int = 0
+    # The agent's own last pytest result in this stage (see
+    # adapters/_shared/tools.py ``last_pytest_report``); None when it
+    # never ran pytest.  The harness's verified counts live on StoryResult.
+    tests_run: int | None = None
+    tests_passed: int | None = None
+    tests_failed: int | None = None
     coverage_percentage: float = 0.0
 
     @property
     def test_pass_rate(self) -> float:
         """Percentage of tests that passed."""
-        if self.tests_run == 0:
+        if not self.tests_run or self.tests_passed is None:
             return 0.0
         return (self.tests_passed / self.tests_run) * 100
 

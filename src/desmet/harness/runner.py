@@ -855,9 +855,9 @@ class EvaluationRunner:
                     cost_unknown = sum(fm.get("cost_unknown") or 0 for fm in all_fm)
                     if cost_unknown:
                         agg["cost_unknown_stages"] = cost_unknown
-                    deadline_hits = sum(fm.get("llm_deadline_hits") or 0 for fm in all_fm)
-                    if deadline_hits:
-                        agg["llm_deadline_hits"] = deadline_hits
+                    agg["llm_deadline_hits"] = sum(
+                        fm.get("llm_deadline_hits") or 0 for fm in all_fm
+                    )
                     result.framework_metrics = agg
                     # Auto-compute the three trace-derivable rubric
                     # dimensions.  The other two (pipeline_completeness,

@@ -478,6 +478,7 @@ class TestStageTimeout:
         assert result.tool_calls_count == 9
         assert result.framework_metrics == {
             "timed_out": 1.0, "llm_calls": None, "budget_exhausted": 0.0,
+            "llm_deadline_hits": 0.0,
         }
         cost.assert_called_once_with("cfg-model", input_tokens=98_765)
         assert result.cost_usd == 0.01
