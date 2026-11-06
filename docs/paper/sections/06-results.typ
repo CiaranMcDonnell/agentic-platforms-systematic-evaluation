@@ -1,68 +1,71 @@
+#import "../figures/results-tables.typ": effort-table, profile-table, agreement-table
+#import "../figures/results-charts.typ": range-chart, fmt-count
+#let summary = json("../data/summary.json")
+
 = Results <sec-results>
 
-== Baseline: five platforms, one model, one task
+The reported dataset is 45 executions of US-001: five platforms × three models × three repeats, at a total API cost of \$32.62. Every number below is computed from the exported executions (@sec-setup); tables and figures read the same summary file the artifact ships.
 
-All five platforms completed all four stages of US-001 under `gpt-4.1-mini`, and no platform produced meaningfully different source artefacts; the divergence is entirely framework-level orchestration behaviour (@tab-results). Token cost spans roughly 2.4× between the two multi-agent/SDK incumbents at the extremes---OpenAI Agents SDK at 100,383 tokens, \$0.047 and 3.4~min against Microsoft Agent Framework at 239,801 tokens, \$0.105 and 6.2~min---with Google ADK below the SDK-runtime floor at 56,764 tokens. Wall-clock does not track token count, and peak memory varies 5.3× (236~MB for LangGraph to 1,242~MB for CrewAI), driven by each runtime's in-process session store.
+== Every platform completes the pipeline
+
+All 180 stages passed, every deployment answered its health check, and the platforms' own test suites passed in all 45 workspaces; no stage reached its wall-clock cap. The hidden acceptance tests confirm the output rather than the agent's account of it: 174 of 180 criteria were met, and the test counts each agent reported from its own last `pytest` run matched the harness's independent run in 43 of 45 executions. This answers RQ1 for the programmatic platforms: five orchestration models ran one pipeline behind one adapter contract and produced comparable per-stage measurements under three different models.
+
+Correctness did not separate the platforms. Under Sonnet~5.5 and GPT-5.6 Terra every platform met every criterion in every repeat. All six misses occurred under Gemini~3.8 Flash and all on the same criterion, the parameter's type hint (AC-001-1): the prompt asks for `email: str` but also requires non-string inputs to return `False`, and Gemini resolved the tension with `email: Any`. The misses fall on OpenAI Agents SDK (3 of 3), Google ADK (2), CrewAI (1), LangGraph and Microsoft Agent Framework (0); with three repeats per cell this split is not evidence of a framework effect, and on a basic task correctness is a property of the model.
+
+== The framework sets cost and time
 
 #figure(
   scope: "parent",
   placement: top,
-  table(
-    columns: (1.6fr, 0.55fr, 0.75fr, 0.6fr, 0.7fr, 0.45fr, 0.5fr, 0.5fr, 0.5fr, 0.5fr, 0.55fr),
-    align: (left, right, right, right, right, right, right, right, right, right, right),
-    stroke: 0.4pt,
-    inset: 3.5pt,
-    table.header(
-      [*Platform*], [*Wall*], [*Tokens*], [*Cost*], [*Peak mem*], [*rtc*],
-      [*PC*], [*Eff.*], [*Orch.*], [*Aut.*], [*Overall*],
-    ),
-    [OpenAI Agents SDK], [*3.4~m*], [100,383], [\$0.047], [491~MB], [0.00], [5.00], [*5.00*], [*4.44*], [5.00], [*4.86*],
-    [Google ADK], [4.9~m], [*56,764*], [*\$0.026*], [871~MB], [0.00], [5.00], [4.69], [*4.44*], [5.00], [4.78],
-    [LangGraph], [4.0~m], [190,309], [\$0.088], [*236~MB*], [0.06], [5.00], [4.55], [4.41], [5.00], [4.74],
-    [Microsoft Agent Framework], [6.2~m], [239,801], [\$0.105], [278~MB], [0.00], [5.00], [4.18], [*4.44*], [5.00], [4.66],
-    [CrewAI], [5.3~m], [103,776], [\$0.051], [1,242~MB], [0.33], [5.00], [4.24], [4.28], [5.00], [4.63],
-  ),
-  caption: [US-001 under `gpt-4.1-mini`: resource consumption, redundant-tool-call rate (rtc, mean over stages), and the four cross-cutting scores (1--5) with their mean. Best value per numeric column in bold; lower is better for wall-clock, tokens, cost, and memory.],
+  effort-table(summary),
+  caption: [US-001: median cost, wall-clock time and LLM calls per execution, three repeats per cell. Lowest per column in bold.],
 ) <tab-results>
 
-*OpenAI Agents SDK* sets the efficiency baseline. Native function calling and a trimmed conversation history keep accumulated context from dominating later turns, and no stage recorded a redundant call (rtc~=~0.00 throughout). *Google ADK* records the lowest absolute token count and cost; its `SequentialAgent`/`LoopAgent` composition keeps iterations modest (41 iterations over 24 tool calls) and rtc at zero on every stage, but its wall-clock and iteration ratios pull its _Efficiency_ to 4.69. ADK also showed run-to-run variability on the Testing stage in repeated development passes (an intermittent JSON-parse regression); the reported run is a representative clean one. *LangGraph* completes in 4.0~min at 190,309 tokens, but the cost is concentrated: the Testing stage alone consumed roughly 151k tokens over 23 tool calls, reflecting heavier test-fixture generation rather than history replay, since the supervisor-checkpoint architecture bounds each stage to three supervisor rounds regardless of tool-call count. *CrewAI* sits within 4% of the SDK-runtime cost floor at 103,776 tokens, after two adapter changes---the `check_completion` termination tool and restored native function calling for OpenAI-compatible providers---but the Crew pattern preserves the full inter-agent message log across planner, developer, QA and reviewer handoffs and produces the highest rtc in the dataset (0.33). *Microsoft Agent Framework* carries the largest cost: the Magentic manager can continue to cycle executor and reviewer after real work has ended, resubmitting accumulated history; the Deploy stage, which hit the round cap, accounted for roughly 87k tokens on its own. The four-round, two-stall cap bounds the worst case rather than fixing the underlying completion semantics.
+What the platforms did differ on is how much it cost to get there (@tab-results). With the model fixed, Microsoft Agent Framework (MAF) cost 11.5× as much as OpenAI Agents SDK under Gemini, 6.2× under Sonnet and 6.9× under Terra, and took 1.9--3.0× as long; it consumed 8--13× the tokens. OpenAI Agents SDK was the cheapest and fastest platform under every model.
 
-_Pipeline Completeness_ and _Autonomy_ saturate at 5.00 for every platform: all runs completed all stages with zero logged interventions. On a basic task the discriminating scores are _Efficiency_ (5.00 down to 4.18) and _Orchestration_ (clustered at 4.28--4.44, with CrewAI lowest because its rtc weighs on the tool-integration component).
-
-== Cross-model pass
-
-Re-running US-001 under `claude-sonnet-4.6` confirmed the framework-level ordering and exposed faults the baseline does not. LangGraph again finished every stage in three supervisor iterations (49 tool calls, 209,130 tokens) with rtc~=~0 on every stage. OpenAI Agents SDK remained the lowest-cost completion (111,442 tokens) with zero redundancy. CrewAI dominated the cost profile (538,715 tokens over three completed stages, after a Requirements-stage task timeout) with rtc rising to 0.40 on the completed stages. The ordering OpenAI SDK $<$ LangGraph $<$ CrewAI held under model swap.
-
-Four issues surfaced only under the second model. (1)~CrewAI's internal task-level timeout fired on the Requirements prompt, which completes comfortably under the baseline model; a configuration fault, visible only under a slower-responding provider. (2)~Google ADK's Testing and Deploy stages aborted with a provider rate-limit error raised through its LiteLLM routing to Anthropic, after Requirements and Code Generation completed (103,256 and 25,348 tokens). (3)~Microsoft Agent Framework failed every stage immediately through its OpenAI-compatible chat client with zero tool calls. (4)~That MAF run is also the case that motivated the productive-tool-call guard of @sec-harness: without it, the Code Generation and Testing stages would have reported success because baseline artefacts from earlier stages satisfied a file-presence check.
+The ordering is a property of the platforms rather than of a model. Ranking the five platforms by their median within each model, the three models agree closely on every efficiency metric (@tab-agreement): Kendall's $W = 0.89$ for cost and tokens and $0.96$ for wall-clock time and LLM calls, with Friedman $p = 0.031$ and $0.022$ respectively (chi-square approximation, coarse at three models). On cost the order is OpenAI Agents SDK < CrewAI < LangGraph < Google ADK < MAF.
 
 #figure(
-  table(
-    columns: (1.5fr, 0.9fr, 0.75fr, 1.5fr),
-    align: (left, center, center, left),
-    stroke: 0.4pt,
-    inset: 3.5pt,
-    table.header([*Platform*], [*Stage delta*], [*Token amp.*], [*New error class*]),
-    [OpenAI Agents SDK], [0], [1.11×], [---],
-    [LangGraph], [0], [1.10×], [---],
-    [Google ADK], [+2], [n/a], [provider rate-limit],
-    [CrewAI], [+1], [*5.19×*], [task timeout],
-    [Microsoft Agent Framework], [+4], [n/a], [provider-routing failure],
-  ),
-  caption: [Model sensitivity on US-001 between `gpt-4.1-mini` and `claude-sonnet-4.6`. Stage delta: stages passing under the baseline minus stages passing under Sonnet. Token amplification is computed on successfully completed work only; n/a where provider errors truncated the comparable work.],
-) <tab-sensitivity>
+  scope: "parent",
+  placement: top,
+  agreement-table(summary),
+  caption: [Agreement of the platform ranking across the three models: Kendall's W with the Friedman test (five platforms, three models).],
+) <tab-agreement>
 
-@tab-sensitivity isolates a signal available from neither run alone: how much each framework amplifies model-level variance. LangGraph and OpenAI Agents SDK are effectively model-invariant on this task (zero stage delta, ≈1.1× tokens, no new error class). CrewAI amplifies by 5.19×, far above the floor a slightly more verbose model would produce, consistent with full-history replay compounding per-turn verbosity non-linearly. The ADK and MAF rows reflect provider- rather than framework-level faults and do not support a framework fragility claim.
+== Context per call explains the spread
+
+#figure(
+  range-chart(summary, "prompt_tokens_per_call", fmt: fmt-count),
+  caption: [Prompt tokens per LLM call: median (filled), range and each repeat (hollow), per platform and model.],
+) <fig-ppc>
+
+MAF makes more LLM calls than OpenAI Agents SDK (2.3--3.1×), but the larger factor is how much each call carries (@fig-ppc): a median of 13.3k, 16.7k and 7.9k prompt tokens per call under Gemini, Sonnet and Terra, against 2.2--5.3k for every other platform. The Magentic manager sends the accumulated conversation with each planning and progress-ledger call, so call count and context size multiply. The cost is spread over all four stages (no stage above 37% of MAF's total under any model), which points to a per-call overhead rather than one runaway stage. This sharpens the earlier observation that conversation-history policy, rather than architectural category, predicts cost: CrewAI, also a multi-agent framework, is second on mean cost rank at 2.6--5.2k tokens per call.
+
+== Framework constants and model effects
+
+#figure(
+  scope: "parent",
+  placement: top,
+  profile-table(summary),
+  caption: [Framework profile across the three models. Ranks: mean over models of each platform's rank by median (1 = lowest). Tool calls per LLM call, peak memory and redundant-call rate: range of the per-model medians. Criteria met and call-limit stages: totals over all nine executions.],
+) <tab-profile>
+
+Varying the model while holding the framework fixed separates signals that belong to the framework from those that follow the model (@tab-profile). Three are framework constants. Google ADK's peak memory is 641--648~MB under every model, about twice that of the other runtimes (241--335~MB). MAF dispatches the fewest tools per LLM call under every model (0.71--0.89), because the manager's own calls never call tools. OpenAI Agents SDK has the lowest redundant-tool-call rate under every model (rtc~=~0.00--0.03; LangGraph ties it under Terra), while CrewAI's reaches 0.38 under Gemini; the one CrewAI stage stopped by the 50-call budget is in that cell.
+
+Other signals follow the model. Sonnet and Terra request several tools per response (up to 2.1 tool calls per LLM call under Terra) where Gemini issues about one, and they finish in roughly half the time (median 299~s and 314~s against 569~s). Repeat-to-repeat variation is also model-dependent: the coefficient of variation of cost is 5--8% under Sonnet, 9--23% under Terra and 14--43% under Gemini. Per-token price does not predict per-task cost: Gemini is the cheapest model per token, yet Terra completed the 15 executions for less (\$8.61 against \$9.27; Sonnet \$14.74), because Gemini made more, smaller calls.
+
+== Robustness events
+
+The harness's guards were exercised but did not decide any outcome. Gemini rejected one MAF manager call outright, because the tool calls and tool responses in the history MAF sent did not pair up; MAF reset its plan and the stage passed. One Terra call under MAF exceeded the 180~s per-call deadline and was re-sent successfully. Two stages (Gemini: CrewAI and MAF, both in testing) were stopped by the 50-call budget and still passed. Five Sonnet executions failed at workspace setup through a host-side harness fault, before any agent ran; they were re-run after the fix and are excluded from the dataset (@sec-threats).
 
 == Findings
 
-*F1. Conversation-history policy, not architectural category or agent count, is the finer-grained predictor of cost.* Three replay strategies are visible: LangGraph's bounded supervisor checkpoints (per-iteration cost roughly constant), OpenAI SDK's trimmed history, and the Magentic manager's full-cycle accumulation when completion detection misfires; CrewAI's full inter-agent log preservation is in the accumulating family. The spread inside the multi-agent category (CrewAI 104k to MAF 240k) is as wide as the gap between the two SDK runtimes, so category-level guidance is too coarse. (RQ2)
+*F1. Platform choice moves cost by 6--12× and time by 2--3× on identical work, at equal correctness, and the ranking holds across models* ($W >= 0.89$). (RQ2)
 
-*F2. rtc is a reliable stage-level indicator of orchestration pathology.* It separates platforms that converge on a stage (OpenAI SDK, ADK, MAF at 0.00) from those whose retry policy absorbs loop-defence warnings (CrewAI at 0.33; LangGraph at 0.06 from a single code-generation retry), and stages with elevated rtc correspond one-to-one with stages that triggered the harness loop guard. Prior framework evaluations @yin2025comprehensive @mehta2025clear report task success without instrumenting intra-stage retry. (RQ1)
+*F2. Context per call, not call count, drives the spread.* MAF's manager sends 2--5× the context of other platforms with each call; conversation-history policy remains the better predictor of cost than architectural category. (RQ2)
 
-*F3. Token cost on identical work spans ≈2.4×.* With the same model and task, framework choice alone moves inference cost by a factor that would dominate most model-choice differences. Because several adapter fixes narrowed this spread before the reported runs, 2.4× is a conservative bound on what an unhardened integration shows. (RQ2)
+*F3. Holding the framework fixed while varying the model separates framework constants* (ADK's memory footprint, MAF's tool dispatch, OpenAI Agents SDK's near-zero rtc) *from model effects* (tool parallelism, speed, run-to-run variance). (RQ1, RQ2)
 
-*F4. No single (model, provider) run surfaces all framework fragilities.* The Sonnet pass exposed three distinct fault classes invisible under the baseline; an evaluation on one backend @derouiche2025agentic cannot detect them. The harness makes the comparison cheap enough to repeat. (RQ1)
+*F4. On a basic task, correctness is a property of the model.* Every platform reached full marks under two of three models; all misses were one criterion under one model. (RQ2)
 
-*F5. Frameworks differ in how much they amplify model-level variance.* ≈1.1× for LangGraph and OpenAI SDK against ≈5.2× for CrewAI on identical work; with two model conditions this is descriptive, and promoting it to a scored _Model Robustness_ dimension needs at least three. (RQ2)
-
-*F6. File-presence validation is insufficient as a success signal.* The productive-tool-call guard demoted four zero-work stages in the MAF Sonnet run and an intermittent ADK Testing-stage abort after a single read; a narrower zero-tool-call check would miss the latter. (RQ1)
+*F5. Per-token price is a poor guide to per-task cost.* The model with the lowest token price was not the cheapest per task. (RQ2)
