@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -102,9 +103,70 @@ def summarise(execs: list[dict], stages: list[dict], runs: dict) -> dict:
             "failure_cause": "timeout > budget > task, per failed stage",
             "prompt_tokens_per_call": "tokens_input / llm_calls over stages with a known call count",
             "statistics": "median and range over repeats; values lists each repeat (null = unknown)",
+            "rank_agreement": "per metric: platforms ranked by median within each label (1 = lowest, "
+                              "ties averaged); Kendall's W across labels, Friedman chi-square on "
+                              "platforms-1 df",
         },
         "cells": out_cells,
+        "rank_agreement": rank_agreement(out_cells),
     }
+
+
+RANKED_METRICS = ["cost_usd", "wall_clock_seconds", "llm_calls", "tokens_total"]
+
+
+def _ranks(values: dict[str, float]) -> dict[str, float]:
+    """Ascending ranks, 1 = lowest; ties get their average rank."""
+    order = sorted(values, key=values.get)
+    out: dict[str, float] = {}
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and values[order[j + 1]] == values[order[i]]:
+            j += 1
+        for k in order[i:j + 1]:
+            out[k] = (i + j) / 2 + 1
+        i = j + 1
+    return out
+
+
+def _chi2_sf_even_df(x: float, df: int) -> float | None:
+    """Upper tail of chi-square for even df (exact closed form)."""
+    if df <= 0 or df % 2:
+        return None
+    term = total = 1.0
+    for i in range(1, df // 2):
+        term *= (x / 2) / i
+        total += term
+    return math.exp(-x / 2) * total
+
+
+def rank_agreement(cells: list[dict]) -> dict:
+    """Do the labels (models) rank the platforms the same way?"""
+    labels = sorted({c["label"] for c in cells})
+    platforms = sorted({c["platform_id"] for c in cells})
+    out: dict = {"labels": labels, "platforms": platforms, "metrics": {}}
+    for metric in RANKED_METRICS:
+        med = {(c["label"], c["platform_id"]): c[metric]["median"] for c in cells}
+        if len(labels) < 2 or any(med.get((l, p)) is None for l in labels for p in platforms):
+            out["metrics"][metric] = None
+            continue
+        ranks = {l: _ranks({p: med[(l, p)] for p in platforms}) for l in labels}
+        m, n = len(labels), len(platforms)
+        sums = {p: sum(ranks[l][p] for l in labels) for p in platforms}
+        mean_sum = sum(sums.values()) / n
+        s = sum((v - mean_sum) ** 2 for v in sums.values())
+        w = 12 * s / (m**2 * (n**3 - n))
+        chi2 = m * (n - 1) * w
+        out["metrics"][metric] = {
+            "kendall_w": w,
+            "friedman_chi2": chi2,
+            "df": n - 1,
+            "p": _chi2_sf_even_df(chi2, n - 1),
+            "ranks": ranks,
+            "mean_rank": {p: sums[p] / m for p in platforms},
+        }
+    return out
 
 
 def _cell(label: str, platform: str, rows: list[dict], stages_by_exec: dict, run: dict) -> dict:
@@ -117,12 +179,28 @@ def _cell(label: str, platform: str, rows: list[dict], stages_by_exec: dict, run
     }
     stage_causes: dict[str, Counter] = {st: Counter() for st in STAGES}
 
+    tools, tools_per_call, mem_mb, redundant = [], [], [], []
+    deadline_hits = budget_stages = 0
+
     for r in rows:
         tin, tout = _int(r["tokens_input"]), _int(r["tokens_output"])
         tokens.append(tin + tout if tin is not None and tout is not None else None)
         cost.append(_float(r["cost_usd"]))
         wall.append(_float(r["wall_clock_seconds"]))
         calls.append(_int(r["llm_calls"]))
+        tc = _int(r.get("tool_calls"))
+        tools.append(tc)
+        tools_per_call.append(tc / calls[-1] if tc is not None and calls[-1] else None)
+        mem = _float(r.get("resource_peak_memory_bytes"))
+        mem_mb.append(mem / 2**20 if mem is not None else None)
+        fm = json.loads(r["framework_metrics"]) if r.get("framework_metrics") else {}
+        rtc = fm.get("redundant_tool_call_rate")
+        redundant.append(float(rtc) if rtc is not None else None)
+        deadline_hits += int(fm.get("llm_deadline_hits") or 0)
+        budget_stages += sum(
+            _bool(s.get("budget_exhausted")) is True
+            for s in stages_by_exec.get(r["execution_id"], {}).values()
+        )
 
         results = json.loads(r["criteria_results"]) if r["criteria_results"] else {}
         met = [k for k, v in results.items() if v is True]
@@ -174,6 +252,12 @@ def _cell(label: str, platform: str, rows: list[dict], stages_by_exec: dict, run
         "wall_clock_seconds": stat(wall),
         "llm_calls": stat(calls),
         "prompt_tokens_per_call": stat(ppc),
+        "tool_calls": stat(tools),
+        "tool_calls_per_llm_call": stat(tools_per_call),
+        "peak_memory_mb": stat(mem_mb),
+        "redundant_tool_call_rate": stat(redundant),
+        "llm_deadline_hits": deadline_hits,
+        "budget_exhausted_stages": budget_stages,
         "correctness": {
             "criteria_met": crit_met,
             "criteria_total": crit_total,

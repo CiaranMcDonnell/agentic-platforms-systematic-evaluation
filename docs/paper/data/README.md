@@ -28,10 +28,21 @@ uv run python docs/paper/data/extract_reported_runs.py \
 
 ## Selection rule
 
-The reported dataset is exactly the runs in `PINNED_RUNS`: one per model
-(and scenario), each with every platform × 3 repeats, all recorded by store
-schema ≥ 7 with a run manifest. A run started from a dirty tree is reported
-as a warning.
+The reported dataset is exactly the executions in `PINNED_RUNS`: one label
+per model (and scenario), each with every platform × 3 repeats, all recorded
+by store schema ≥ 7 with a run manifest. A label may span runs: each segment
+names a run and, optionally, the platform → repeat indices taken from it
+(`sonnet-5.5/US-001` combines three runs because the first lost five
+executions at setup to a host git-signing hang, fixed in `8aa0f7a`; those
+rows have no stage data and are not selected). The script fails if any
+platform does not end up with exactly 3 executions per label, if a selected
+execution is missing, or if a label's runs used different models. A run
+started from a dirty tree is reported as a warning.
+
+`reported-runs.json` holds, per label, the model, stories, execution count
+and its `runs` (each with its selection, manifest and recomputed platform
+scores). Executions are grouped by label and platform, never by
+`repeat_index`, which restarts at 0 in each run.
 
 ## summary.json
 
@@ -49,7 +60,18 @@ as a warning.
   passing execution;
 - `failures`: failed stages by cause (`timeout`, then `budget` if the LLM
   call budget ran out, else `task`);
-- `stages`: the same statistics per stage, with per-stage failure causes.
+- `stages`: the same statistics per stage, with per-stage failure causes;
+- `tool_calls`, `tool_calls_per_llm_call`, `peak_memory_mb`,
+  `redundant_tool_call_rate`: the same statistics (unknown, not 0, when the
+  execution did not record them); `llm_deadline_hits` and
+  `budget_exhausted_stages`: totals over the cell, the latter counting
+  stages stopped by the LLM-call budget whether or not they passed.
+
+The top-level `rank_agreement` asks whether the models rank the platforms
+the same way. Per metric (cost, wall-clock, LLM calls, tokens), platforms
+are ranked by their median within each label (1 = lowest, ties averaged);
+it gives each platform's mean rank, Kendall's W across labels and the
+Friedman chi-square with its p-value (exact for the even df used here).
 
 `prompt_tokens_per_call` is `tokens_input / llm_calls` over the stages whose
 call count is known: how much history each call resends. A timed-out stage

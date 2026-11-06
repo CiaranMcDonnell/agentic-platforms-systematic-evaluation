@@ -59,11 +59,25 @@ PLATFORMS = [
 ]
 REPEATS = 3
 
-# label -> (run_id, story ids).  Fill in after the reported runs complete.
-PINNED_RUNS: dict[str, tuple[str, list[str]]] = {
-    # "sonnet-5.5/US-001": ("<run_id>", ["US-001"]),
-    # "gpt-5.6-terra/US-001": ("<run_id>", ["US-001"]),
-    # "glm-5.3/US-001": ("<run_id>", ["US-001"]),
+# label -> segments (run_id, story ids, selection).  A selection maps
+# platform -> repeat indices taken from that run; None takes every platform
+# and repeat.  A label may span runs (a re-run after a harness fault), but
+# every platform must end up with exactly REPEATS executions per story.
+Segment = tuple[str, list[str], "dict[str, list[int]] | None"]
+PINNED_RUNS: dict[str, list[Segment]] = {
+    "gemini-3.8-flash/US-001": [("d66ab8e49b6f412b9a00b58e1d95f6a9", ["US-001"], None)],
+    # Run 1db7e42a: the host's commit signing (1Password) hung the workspace
+    # baseline commit for MAF r1-r2 and OpenAI Agents r0-r2, which failed at
+    # setup with no stage rows; fixed in 8aa0f7a and re-run in ab202efa and
+    # 240c003f.  Only its executions that ran are taken.
+    "sonnet-5.5/US-001": [
+        ("1db7e42a3a3242a8b6a1b7eb1b681e40", ["US-001"],
+         {"langgraph": [0, 1, 2], "crewai": [0, 1, 2], "microsoft_agent_framework": [0]}),
+        ("ab202efaf91d4a7680c08597912e61e0", ["US-001"], {"microsoft_agent_framework": [0, 1]}),
+        ("240c003f3ba040dfb89f53762b10e73f", ["US-001"],
+         {"openai_agents_sdk": [0, 1, 2], "google_adk": [0, 1, 2]}),
+    ],
+    "gpt-5.6-terra/US-001": [("803c139eb5d0488fa5342d5012fc2851", ["US-001"], None)],
 }
 
 # Exported columns.  trace_path / artifact_path are local filesystem paths
@@ -141,12 +155,14 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     return p.parse_args(argv)
 
 
-def pinned_from_args(specs: list[str]) -> dict[str, tuple[str, list[str]]]:
-    pinned = {}
+def pinned_from_args(specs: list[str]) -> dict[str, list[Segment]]:
+    pinned: dict[str, list[Segment]] = {}
     for spec in specs:
         label, _, rest = spec.partition("=")
         run_id, _, stories = rest.partition(":")
-        pinned[label] = (run_id, stories.split(",") if stories else ["US-001"])
+        pinned.setdefault(label, []).append(
+            (run_id, stories.split(",") if stories else ["US-001"], None)
+        )
     return pinned
 
 
@@ -182,98 +198,136 @@ def main(argv: list[str]) -> int:
     exec_rows: list[list] = []
     stage_rows: list[list] = []
 
-    for label, (run_id, stories) in sorted(pinned.items()):
-        run = con.execute(
-            f"SELECT model, started_at, finished_at, {', '.join(MANIFEST_COLS)} "
-            "FROM runs WHERE run_id = ?",
-            [run_id],
-        ).fetchone()
-        if run is None:
-            failures.append(f"{label}: run {run_id} not in store")
-            continue
-        model, started_at, finished_at = run[:3]
-        manifest = dict(zip(MANIFEST_COLS, run[3:]))
-        for col in MANIFEST_JSON_COLS:
-            if manifest[col]:
-                manifest[col] = json.loads(manifest[col])
-        if finished_at is None:
-            failures.append(f"{label}: run {run_id} never finished")
-        if manifest["git_sha"] is None:
-            failures.append(f"{label}: run {run_id} has no manifest (pre-schema-6 run)")
-        elif manifest["git_dirty"]:
-            warnings.append(f"{label}: run {run_id} was started from a dirty tree at {manifest['git_sha'][:8]}")
+    for label, segments in pinned.items():
+        label_models: set[str] = set()
+        label_runs: list[dict] = []
+        per_platform: dict[tuple[str, str], int] = {}
+        label_stories: list[str] = []
+        for run_id, stories, selection in segments:
+            label_stories = sorted(set(label_stories) | set(stories))
+            run = con.execute(
+                f"SELECT model, started_at, finished_at, {', '.join(MANIFEST_COLS)} "
+                "FROM runs WHERE run_id = ?",
+                [run_id],
+            ).fetchone()
+            if run is None:
+                failures.append(f"{label}: run {run_id} not in store")
+                continue
+            model, started_at, finished_at = run[:3]
+            label_models.add(model)
+            manifest = dict(zip(MANIFEST_COLS, run[3:]))
+            for col in MANIFEST_JSON_COLS:
+                if manifest[col]:
+                    manifest[col] = json.loads(manifest[col])
+            if finished_at is None:
+                failures.append(f"{label}: run {run_id} never finished")
+            if manifest["git_sha"] is None:
+                failures.append(f"{label}: run {run_id} has no manifest (pre-schema-6 run)")
+            elif manifest["git_dirty"]:
+                warnings.append(f"{label}: run {run_id} was started from a dirty tree at {manifest['git_sha'][:8]}")
 
-        scores = {p: recompute_platform_likert_from_store(store, run_id, p, budgets) for p in PLATFORMS}
-
-        # Platform-level score_* columns are written onto every execution
-        # row by the recompute above (store.update_platform_scores).
-        run_rows = con.execute(
-            f"SELECT {', '.join(EXEC_COLS)}, trace_path FROM executions "
-            "WHERE run_id = ? AND story_id IN (SELECT unnest(?)) "
-            "ORDER BY story_id, platform_id, repeat_index",
-            [run_id, stories],
-        ).fetchall()
-
-        expected = len(PLATFORMS) * args.repeats * len(stories)
-        if len(run_rows) != expected:
-            failures.append(f"{label}: expected {expected} executions, store has {len(run_rows)}")
-
-        for r in run_rows:
-            row = dict(zip(EXEC_COLS, r[:-1]))
-            trace_path = r[-1]
-            eid = row["execution_id"]
-            if row["platform_id"] not in PLATFORMS:
-                failures.append(f"{label}: unexpected platform {row['platform_id']}")
-            if row["criteria_results"] is None:
-                failures.append(f"{label}: {eid} has no acceptance results")
-
-            stages = {
-                s[1]: dict(zip(STAGE_DB_COLS, s))
-                for s in con.execute(
-                    f"SELECT {', '.join(STAGE_DB_COLS)} FROM stage_executions WHERE execution_id = ?",
-                    [eid],
-                ).fetchall()
+            seg_platforms = list(selection) if selection is not None else PLATFORMS
+            unknown = [p for p in seg_platforms if p not in PLATFORMS]
+            if unknown:
+                failures.append(f"{label}: run {run_id} selects unknown platforms {unknown}")
+            scores = {
+                p: recompute_platform_likert_from_store(store, run_id, p, budgets)
+                for p in seg_platforms if p in PLATFORMS
             }
-            if set(stages) != set(STAGES):
-                failures.append(f"{label}: {eid} has stage rows {sorted(stages)}, expected {STAGES}")
-            flags = stage_budget_flags(trace_path)
-            if not flags:
-                failures.append(f"{label}: {eid} stage JSON missing ({trace_path})")
 
-            calls = [stages[st]["iterations"] for st in STAGES if st in stages]
-            llm_calls = sum(calls) if calls and None not in calls else None
-            tokens_total = (
-                row["tokens_input"] + row["tokens_output"]
-                if row["tokens_input"] is not None and row["tokens_output"] is not None
-                else None
-            )
-            stages_file = Path(trace_path.replace("\\", "/")).name if trace_path else None
-            exec_rows.append(
-                [label, model] + [row[c] for c in EXEC_COLS] + [tokens_total, llm_calls, stages_file]
-            )
+            # Platform-level score_* columns are written onto every execution
+            # row by the recompute above (store.update_platform_scores).
+            all_rows = con.execute(
+                f"SELECT {', '.join(EXEC_COLS)}, trace_path FROM executions "
+                "WHERE run_id = ? AND story_id IN (SELECT unnest(?)) "
+                "ORDER BY story_id, platform_id, repeat_index",
+                [run_id, stories],
+            ).fetchall()
+            pid_at, rep_at = EXEC_COLS.index("platform_id"), EXEC_COLS.index("repeat_index")
+            if selection is None:
+                run_rows = all_rows
+            else:
+                run_rows = [r for r in all_rows if r[rep_at] in selection.get(r[pid_at], [])]
+                have = {(r[pid_at], r[rep_at]) for r in run_rows}
+                for p, reps in selection.items():
+                    for rep in reps:
+                        if (p, rep) not in have:
+                            failures.append(f"{label}: run {run_id} has no {p} repeat {rep}")
+            label_runs.append({
+                "run_id": run_id,
+                "started_at": str(started_at),
+                "finished_at": str(finished_at),
+                "stories": stories,
+                "selection": selection,
+                "executions": len(run_rows),
+                "manifest": manifest,
+                "platform_scores": scores,
+            })
 
-            for st in STAGES:
-                s = stages.get(st)
-                if s is None:
-                    continue
-                budget = flags.get(st, False)
-                stage_rows.append([
-                    label, model, eid, run_id, row["platform_id"], row["story_id"], row["repeat_index"],
-                    st, s["success"], s["timed_out"], budget,
-                    failure_cause(s["success"], s["timed_out"], budget),
-                    s["iterations"], s["tool_calls"], s["tokens_input"], s["tokens_output"],
-                    s["cost_usd"], s["wall_clock_seconds"], s["human_interventions"],
-                ])
+            for r in run_rows:
+                key = (r[pid_at], r[EXEC_COLS.index("story_id")])
+                per_platform[key] = per_platform.get(key, 0) + 1
+                row = dict(zip(EXEC_COLS, r[:-1]))
+                trace_path = r[-1]
+                eid = row["execution_id"]
+                if row["platform_id"] not in PLATFORMS:
+                    failures.append(f"{label}: unexpected platform {row['platform_id']}")
+                if row["criteria_results"] is None:
+                    failures.append(f"{label}: {eid} has no acceptance results")
 
+                stages = {
+                    s[1]: dict(zip(STAGE_DB_COLS, s))
+                    for s in con.execute(
+                        f"SELECT {', '.join(STAGE_DB_COLS)} FROM stage_executions WHERE execution_id = ?",
+                        [eid],
+                    ).fetchall()
+                }
+                if set(stages) != set(STAGES):
+                    failures.append(f"{label}: {eid} has stage rows {sorted(stages)}, expected {STAGES}")
+                flags = stage_budget_flags(trace_path)
+                if not flags:
+                    failures.append(f"{label}: {eid} stage JSON missing ({trace_path})")
+
+                calls = [stages[st]["iterations"] for st in STAGES if st in stages]
+                llm_calls = sum(calls) if calls and None not in calls else None
+                tokens_total = (
+                    row["tokens_input"] + row["tokens_output"]
+                    if row["tokens_input"] is not None and row["tokens_output"] is not None
+                    else None
+                )
+                stages_file = Path(trace_path.replace("\\", "/")).name if trace_path else None
+                exec_rows.append(
+                    [label, model] + [row[c] for c in EXEC_COLS] + [tokens_total, llm_calls, stages_file]
+                )
+
+                for st in STAGES:
+                    s = stages.get(st)
+                    if s is None:
+                        continue
+                    budget = flags.get(st, False)
+                    stage_rows.append([
+                        label, model, eid, run_id, row["platform_id"], row["story_id"], row["repeat_index"],
+                        st, s["success"], s["timed_out"], budget,
+                        failure_cause(s["success"], s["timed_out"], budget),
+                        s["iterations"], s["tool_calls"], s["tokens_input"], s["tokens_output"],
+                        s["cost_usd"], s["wall_clock_seconds"], s["human_interventions"],
+                    ])
+
+        model = next(iter(label_models)) if len(label_models) == 1 else None
+        if len(label_models) > 1:
+            failures.append(f"{label}: runs mix models {sorted(label_models)}")
+        for p in PLATFORMS:
+            for story in label_stories:
+                got = per_platform.get((p, story), 0)
+                if got != args.repeats:
+                    failures.append(
+                        f"{label}: {p} {story} has {got} executions, expected {args.repeats}"
+                    )
         reported[label] = {
-            "run_id": run_id,
             "model": model,
-            "started_at": str(started_at),
-            "finished_at": str(finished_at),
-            "stories": stories,
-            "executions": len(run_rows),
-            "manifest": manifest,
-            "platform_scores": scores,
+            "stories": label_stories,
+            "executions": sum(r["executions"] for r in label_runs),
+            "runs": label_runs,
         }
 
     store.close()
