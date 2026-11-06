@@ -1,0 +1,6621 @@
+{
+  "definitions": {
+    "passing": "every hidden acceptance criterion met",
+    "failure_cause": "timeout > budget > task, per failed stage",
+    "prompt_tokens_per_call": "tokens_input / llm_calls over stages with a known call count",
+    "statistics": "median and range over repeats; values lists each repeat (null = unknown)",
+    "rank_agreement": "per metric: platforms ranked by median within each label (1 = lowest, ties averaged); Kendall's W across labels, Friedman chi-square on platforms-1 df"
+  },
+  "cells": [
+    {
+      "label": "gemini-3.8-flash/US-001",
+      "model": "google/gemini-3.8-flash",
+      "platform_id": "crewai",
+      "stories": [
+        "US-001"
+      ],
+      "repeats": 3,
+      "tokens_total": {
+        "n": 3,
+        "values": [
+          220239,
+          187268,
+          458149
+        ],
+        "median": 220239,
+        "min": 187268,
+        "max": 458149
+      },
+      "cost_usd": {
+        "n": 3,
+        "values": [
+          0.259672875,
+          0.22340010000000002,
+          0.476471325
+        ],
+        "median": 0.259672875,
+        "min": 0.22340010000000002,
+        "max": 0.476471325
+      },
+      "wall_clock_seconds": {
+        "n": 3,
+        "values": [
+          513.491103,
+          491.412271,
+          654.565372
+        ],
+        "median": 513.491103,
+        "min": 491.412271,
+        "max": 654.565372
+      },
+      "llm_calls": {
+        "n": 3,
+        "values": [
+          76,
+          70,
+          95
+        ],
+        "median": 76,
+        "min": 70,
+        "max": 95
+      },
+      "prompt_tokens_per_call": {
+        "n": 3,
+        "values": [
+          2586.9736842105262,
+          2376.9714285714285,
+          4508.4315789473685
+        ],
+        "median": 2586.9736842105262,
+        "min": 2376.9714285714285,
+        "max": 4508.4315789473685
+      },
+      "tool_calls": {
+        "n": 3,
+        "values": [
+          72,
+          62,
+          87
+        ],
+        "median": 72,
+        "min": 62,
+        "max": 87
+      },
+      "tool_calls_per_llm_call": {
+        "n": 3,
+        "values": [
+          0.9473684210526315,
+          0.8857142857142857,
+          0.9157894736842105
+        ],
+        "median": 0.9157894736842105,
+        "min": 0.8857142857142857,
+        "max": 0.9473684210526315
+      },
+      "peak_memory_mb": {
+        "n": 3,
+        "values": [
+          318.79999923706055,
+          315.5,
+          314.29999923706055
+        ],
+        "median": 315.5,
+        "min": 314.29999923706055,
+        "max": 318.79999923706055
+      },
+      "redundant_tool_call_rate": {
+        "n": 3,
+        "values": [
+          0.376125,
+          0.355075,
+          0.4172
+        ],
+        "median": 0.376125,
+        "min": 0.355075,
+        "max": 0.4172
+      },
+      "llm_deadline_hits": 0,
+      "budget_exhausted_stages": 1,
+      "correctness": {
+        "criteria_met": 11,
+        "criteria_total": 12,
+        "criteria_rate": 0.9166666666666666,
+        "passing_executions": 2,
+        "tests_green_executions": 3,
+        "deploy_healthy_executions": 3,
+        "stages_passed_executions": 3,
+        "executions": 3,
+        "per_criterion": {
+          "AC-001-1": 2,
+          "AC-001-2": 3,
+          "AC-001-3": 3,
+          "AC-001-4": 3
+        }
+      },
+      "cost_efficiency": {
+        "cost_per_criterion_met": 0.0872313,
+        "cost_per_passing_execution": 0.47977215,
+        "tokens_per_passing_execution": 432828.0
+      },
+      "failures": {
+        "timeout": 0,
+        "budget": 0,
+        "task": 0
+      },
+      "stages": {
+        "requirements": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              89838,
+              78202,
+              64948
+            ],
+            "median": 78202,
+            "min": 64948,
+            "max": 89838
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              81667,
+              70752,
+              58162
+            ],
+            "median": 70752,
+            "min": 58162,
+            "max": 81667
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.10108065000000002,
+              0.08910164999999999,
+              0.0759759
+            ],
+            "median": 0.08910164999999999,
+            "min": 0.0759759,
+            "max": 0.10108065000000002
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              127.218853,
+              127.344123,
+              80.519521
+            ],
+            "median": 127.218853,
+            "min": 80.519521,
+            "max": 127.344123
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              22,
+              23,
+              20
+            ],
+            "median": 22,
+            "min": 20,
+            "max": 23
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              3712.1363636363635,
+              3076.1739130434785,
+              2908.1
+            ],
+            "median": 3076.1739130434785,
+            "min": 2908.1,
+            "max": 3712.1363636363635
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "codegen": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              38729,
+              27969,
+              35630
+            ],
+            "median": 35630,
+            "min": 27969,
+            "max": 38729
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              30296,
+              22351,
+              27132
+            ],
+            "median": 27132,
+            "min": 22351,
+            "max": 30296
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.059780325,
+              0.04161382500000001,
+              0.057438150000000014
+            ],
+            "median": 0.057438150000000014,
+            "min": 0.04161382500000001,
+            "max": 0.059780325
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              127.374133,
+              107.566207,
+              97.903791
+            ],
+            "median": 107.566207,
+            "min": 97.903791,
+            "max": 127.374133
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              17,
+              13,
+              14
+            ],
+            "median": 14,
+            "min": 13,
+            "max": 17
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              1782.1176470588234,
+              1719.3076923076924,
+              1938.0
+            ],
+            "median": 1782.1176470588234,
+            "min": 1719.3076923076924,
+            "max": 1938.0
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "testing": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              45249,
+              46362,
+              324461
+            ],
+            "median": 46362,
+            "min": 45249,
+            "max": 324461
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              41345,
+              42713,
+              314151
+            ],
+            "median": 42713,
+            "min": 41345,
+            "max": 314151
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.050213625000000005,
+              0.05029035,
+              0.30170332499999997
+            ],
+            "median": 0.05029035,
+            "min": 0.050213625000000005,
+            "max": 0.30170332499999997
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              104.822856,
+              96.602976,
+              292.220236
+            ],
+            "median": 104.822856,
+            "min": 96.602976,
+            "max": 292.220236
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              20,
+              22,
+              50
+            ],
+            "median": 22,
+            "min": 20,
+            "max": 50
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              2067.25,
+              1941.5,
+              6283.02
+            ],
+            "median": 2067.25,
+            "min": 1941.5,
+            "max": 6283.02
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "deploy": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              46423,
+              34735,
+              33110
+            ],
+            "median": 34735,
+            "min": 33110,
+            "max": 46423
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              43302,
+              30572,
+              28856
+            ],
+            "median": 30572,
+            "min": 28856,
+            "max": 43302
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.048598275,
+              0.04239427500000001,
+              0.04135395
+            ],
+            "median": 0.04239427500000001,
+            "min": 0.04135395,
+            "max": 0.048598275
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              93.766083,
+              101.718647,
+              124.06751
+            ],
+            "median": 101.718647,
+            "min": 93.766083,
+            "max": 124.06751
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              17,
+              12,
+              11
+            ],
+            "median": 12,
+            "min": 11,
+            "max": 17
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              2547.176470588235,
+              2547.6666666666665,
+              2623.2727272727275
+            ],
+            "median": 2547.6666666666665,
+            "min": 2547.176470588235,
+            "max": 2623.2727272727275
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        }
+      }
+    },
+    {
+      "label": "gemini-3.8-flash/US-001",
+      "model": "google/gemini-3.8-flash",
+      "platform_id": "google_adk",
+      "stories": [
+        "US-001"
+      ],
+      "repeats": 3,
+      "tokens_total": {
+        "n": 3,
+        "values": [
+          296201,
+          293244,
+          385811
+        ],
+        "median": 296201,
+        "min": 293244,
+        "max": 385811
+      },
+      "cost_usd": {
+        "n": 3,
+        "values": [
+          0.302412825,
+          0.300828,
+          0.38062117500000003
+        ],
+        "median": 0.302412825,
+        "min": 0.300828,
+        "max": 0.38062117500000003
+      },
+      "wall_clock_seconds": {
+        "n": 3,
+        "values": [
+          575.074814,
+          575.776097,
+          520.670017
+        ],
+        "median": 575.074814,
+        "min": 520.670017,
+        "max": 575.776097
+      },
+      "llm_calls": {
+        "n": 3,
+        "values": [
+          80,
+          72,
+          81
+        ],
+        "median": 80,
+        "min": 72,
+        "max": 81
+      },
+      "prompt_tokens_per_call": {
+        "n": 3,
+        "values": [
+          3482.6375,
+          3824.9305555555557,
+          4529.925925925926
+        ],
+        "median": 3824.9305555555557,
+        "min": 3482.6375,
+        "max": 4529.925925925926
+      },
+      "tool_calls": {
+        "n": 3,
+        "values": [
+          68,
+          60,
+          70
+        ],
+        "median": 68,
+        "min": 60,
+        "max": 70
+      },
+      "tool_calls_per_llm_call": {
+        "n": 3,
+        "values": [
+          0.85,
+          0.8333333333333334,
+          0.8641975308641975
+        ],
+        "median": 0.85,
+        "min": 0.8333333333333334,
+        "max": 0.8641975308641975
+      },
+      "peak_memory_mb": {
+        "n": 3,
+        "values": [
+          647.0,
+          641.8999996185303,
+          699.1999998092651
+        ],
+        "median": 647.0,
+        "min": 641.8999996185303,
+        "max": 699.1999998092651
+      },
+      "redundant_tool_call_rate": {
+        "n": 3,
+        "values": [
+          0.21007499999999998,
+          0.222225,
+          0.1631
+        ],
+        "median": 0.21007499999999998,
+        "min": 0.1631,
+        "max": 0.222225
+      },
+      "llm_deadline_hits": 0,
+      "budget_exhausted_stages": 0,
+      "correctness": {
+        "criteria_met": 10,
+        "criteria_total": 12,
+        "criteria_rate": 0.8333333333333334,
+        "passing_executions": 1,
+        "tests_green_executions": 3,
+        "deploy_healthy_executions": 3,
+        "stages_passed_executions": 3,
+        "executions": 3,
+        "per_criterion": {
+          "AC-001-1": 1,
+          "AC-001-2": 3,
+          "AC-001-3": 3,
+          "AC-001-4": 3
+        }
+      },
+      "cost_efficiency": {
+        "cost_per_criterion_met": 0.09838620000000001,
+        "cost_per_passing_execution": 0.983862,
+        "tokens_per_passing_execution": 975256.0
+      },
+      "failures": {
+        "timeout": 0,
+        "budget": 0,
+        "task": 0
+      },
+      "stages": {
+        "requirements": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              111216,
+              88370,
+              73125
+            ],
+            "median": 88370,
+            "min": 73125,
+            "max": 111216
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              104935,
+              81243,
+              64100
+            ],
+            "median": 81243,
+            "min": 64100,
+            "max": 104935
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.1124805,
+              0.09642435000000002,
+              0.09011062499999999
+            ],
+            "median": 0.09642435000000002,
+            "min": 0.09011062499999999,
+            "max": 0.1124805
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              173.930652,
+              132.300006,
+              124.702354
+            ],
+            "median": 132.300006,
+            "min": 124.702354,
+            "max": 173.930652
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              28,
+              21,
+              17
+            ],
+            "median": 21,
+            "min": 17,
+            "max": 28
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              3747.6785714285716,
+              3868.714285714286,
+              3770.5882352941176
+            ],
+            "median": 3770.5882352941176,
+            "min": 3747.6785714285716,
+            "max": 3868.714285714286
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "codegen": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              35200,
+              32156,
+              35748
+            ],
+            "median": 35200,
+            "min": 32156,
+            "max": 35748
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              30788,
+              28548,
+              31627
+            ],
+            "median": 30788,
+            "min": 28548,
+            "max": 31627
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.0435996,
+              0.0384351,
+              0.043091399999999995
+            ],
+            "median": 0.043091399999999995,
+            "min": 0.0384351,
+            "max": 0.0435996
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              84.266421,
+              82.466094,
+              87.93237
+            ],
+            "median": 84.266421,
+            "min": 82.466094,
+            "max": 87.93237
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              14,
+              13,
+              14
+            ],
+            "median": 14,
+            "min": 13,
+            "max": 14
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              2199.1428571428573,
+              2196.0,
+              2259.0714285714284
+            ],
+            "median": 2199.1428571428573,
+            "min": 2196.0,
+            "max": 2259.0714285714284
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "testing": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              85597,
+              102442,
+              214684
+            ],
+            "median": 102442,
+            "min": 85597,
+            "max": 214684
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              81267,
+              98342,
+              211074
+            ],
+            "median": 98342,
+            "min": 81267,
+            "max": 211074
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.08490652500000001,
+              0.09804465,
+              0.1890273
+            ],
+            "median": 0.09804465,
+            "min": 0.08490652500000001,
+            "max": 0.1890273
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              107.674723,
+              163.805806,
+              136.0215
+            ],
+            "median": 136.0215,
+            "min": 107.674723,
+            "max": 163.805806
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              21,
+              21,
+              34
+            ],
+            "median": 21,
+            "min": 21,
+            "max": 34
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              3869.8571428571427,
+              4682.952380952381,
+              6208.058823529412
+            ],
+            "median": 4682.952380952381,
+            "min": 3869.8571428571427,
+            "max": 6208.058823529412
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "deploy": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              64188,
+              70276,
+              62254
+            ],
+            "median": 64188,
+            "min": 62254,
+            "max": 70276
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              61621,
+              67262,
+              60123
+            ],
+            "median": 61621,
+            "min": 60123,
+            "max": 67262
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.0614262,
+              0.0679239,
+              0.058391849999999995
+            ],
+            "median": 0.0614262,
+            "min": 0.058391849999999995,
+            "max": 0.0679239
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              120.491622,
+              111.772307,
+              84.022019
+            ],
+            "median": 111.772307,
+            "min": 84.022019,
+            "max": 120.491622
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              17,
+              17,
+              16
+            ],
+            "median": 17,
+            "min": 16,
+            "max": 17
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              3624.764705882353,
+              3956.5882352941176,
+              3757.6875
+            ],
+            "median": 3757.6875,
+            "min": 3624.764705882353,
+            "max": 3956.5882352941176
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        }
+      }
+    },
+    {
+      "label": "gemini-3.8-flash/US-001",
+      "model": "google/gemini-3.8-flash",
+      "platform_id": "langgraph",
+      "stories": [
+        "US-001"
+      ],
+      "repeats": 3,
+      "tokens_total": {
+        "n": 3,
+        "values": [
+          285216,
+          422716,
+          435268
+        ],
+        "median": 422716,
+        "min": 285216,
+        "max": 435268
+      },
+      "cost_usd": {
+        "n": 3,
+        "values": [
+          0.29413890000000004,
+          0.4010787,
+          0.4224660000000001
+        ],
+        "median": 0.4010787,
+        "min": 0.29413890000000004,
+        "max": 0.4224660000000001
+      },
+      "wall_clock_seconds": {
+        "n": 3,
+        "values": [
+          543.909987,
+          568.538986,
+          656.58167
+        ],
+        "median": 568.538986,
+        "min": 543.909987,
+        "max": 656.58167
+      },
+      "llm_calls": {
+        "n": 3,
+        "values": [
+          96,
+          123,
+          125
+        ],
+        "median": 123,
+        "min": 96,
+        "max": 125
+      },
+      "prompt_tokens_per_call": {
+        "n": 3,
+        "values": [
+          2785.28125,
+          3307.7723577235774,
+          3328.52
+        ],
+        "median": 3307.7723577235774,
+        "min": 2785.28125,
+        "max": 3328.52
+      },
+      "tool_calls": {
+        "n": 3,
+        "values": [
+          89,
+          112,
+          116
+        ],
+        "median": 112,
+        "min": 89,
+        "max": 116
+      },
+      "tool_calls_per_llm_call": {
+        "n": 3,
+        "values": [
+          0.9270833333333334,
+          0.9105691056910569,
+          0.928
+        ],
+        "median": 0.9270833333333334,
+        "min": 0.9105691056910569,
+        "max": 0.928
+      },
+      "peak_memory_mb": {
+        "n": 3,
+        "values": [
+          265.79999923706055,
+          266.0999994277954,
+          288.5
+        ],
+        "median": 266.0999994277954,
+        "min": 265.79999923706055,
+        "max": 288.5
+      },
+      "redundant_tool_call_rate": {
+        "n": 3,
+        "values": [
+          0.2155,
+          0.251875,
+          0.2609
+        ],
+        "median": 0.251875,
+        "min": 0.2155,
+        "max": 0.2609
+      },
+      "llm_deadline_hits": 0,
+      "budget_exhausted_stages": 0,
+      "correctness": {
+        "criteria_met": 12,
+        "criteria_total": 12,
+        "criteria_rate": 1.0,
+        "passing_executions": 3,
+        "tests_green_executions": 3,
+        "deploy_healthy_executions": 3,
+        "stages_passed_executions": 3,
+        "executions": 3,
+        "per_criterion": {
+          "AC-001-1": 3,
+          "AC-001-2": 3,
+          "AC-001-3": 3,
+          "AC-001-4": 3
+        }
+      },
+      "cost_efficiency": {
+        "cost_per_criterion_met": 0.09314030000000002,
+        "cost_per_passing_execution": 0.3725612000000001,
+        "tokens_per_passing_execution": 381066.6666666667
+      },
+      "failures": {
+        "timeout": 0,
+        "budget": 0,
+        "task": 0
+      },
+      "stages": {
+        "requirements": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              129573,
+              230883,
+              218121
+            ],
+            "median": 218121,
+            "min": 129573,
+            "max": 230883
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              121473,
+              224279,
+              211087
+            ],
+            "median": 211087,
+            "min": 121473,
+            "max": 224279
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.13362772499999997,
+              0.212271675,
+              0.20316202500000008
+            ],
+            "median": 0.20316202500000008,
+            "min": 0.13362772499999997,
+            "max": 0.212271675
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              152.882025,
+              141.378328,
+              207.941197
+            ],
+            "median": 152.882025,
+            "min": 141.378328,
+            "max": 207.941197
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              27,
+              29,
+              39
+            ],
+            "median": 29,
+            "min": 27,
+            "max": 39
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              4499.0,
+              7733.758620689655,
+              5412.48717948718
+            ],
+            "median": 5412.48717948718,
+            "min": 4499.0,
+            "max": 7733.758620689655
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "codegen": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              70450,
+              27294,
+              30041
+            ],
+            "median": 30041,
+            "min": 27294,
+            "max": 70450
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              66320,
+              24473,
+              26853
+            ],
+            "median": 26853,
+            "min": 24473,
+            "max": 66320
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.07175025000000002,
+              0.031826850000000004,
+              0.035304224999999995
+            ],
+            "median": 0.035304224999999995,
+            "min": 0.031826850000000004,
+            "max": 0.07175025000000002
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              148.234883,
+              74.075767,
+              105.911787
+            ],
+            "median": 105.911787,
+            "min": 74.075767,
+            "max": 148.234883
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              24,
+              20,
+              23
+            ],
+            "median": 23,
+            "min": 20,
+            "max": 24
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              2763.3333333333335,
+              1223.65,
+              1167.5217391304348
+            ],
+            "median": 1223.65,
+            "min": 1167.5217391304348,
+            "max": 2763.3333333333335
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "testing": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              39106,
+              100831,
+              127038
+            ],
+            "median": 100831,
+            "min": 39106,
+            "max": 127038
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              36588,
+              96855,
+              120665
+            ],
+            "median": 96855,
+            "min": 36588,
+            "max": 120665
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.040571850000000007,
+              0.09630637499999999,
+              0.12583725
+            ],
+            "median": 0.09630637499999999,
+            "min": 0.040571850000000007,
+            "max": 0.12583725
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              79.93344,
+              156.209821,
+              178.383633
+            ],
+            "median": 156.209821,
+            "min": 79.93344,
+            "max": 178.383633
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              24,
+              44,
+              36
+            ],
+            "median": 36,
+            "min": 24,
+            "max": 44
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              1524.5,
+              2201.25,
+              3351.8055555555557
+            ],
+            "median": 2201.25,
+            "min": 1524.5,
+            "max": 3351.8055555555557
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "deploy": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              46087,
+              63708,
+              60068
+            ],
+            "median": 60068,
+            "min": 46087,
+            "max": 63708
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              43006,
+              61249,
+              57460
+            ],
+            "median": 57460,
+            "min": 43006,
+            "max": 61249
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.048189075000000005,
+              0.0606738,
+              0.05816250000000001
+            ],
+            "median": 0.05816250000000001,
+            "min": 0.048189075000000005,
+            "max": 0.0606738
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              99.925013,
+              140.222664,
+              108.8691
+            ],
+            "median": 108.8691,
+            "min": 99.925013,
+            "max": 140.222664
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              21,
+              30,
+              27
+            ],
+            "median": 27,
+            "min": 21,
+            "max": 30
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              2047.904761904762,
+              2041.6333333333334,
+              2128.1481481481483
+            ],
+            "median": 2047.904761904762,
+            "min": 2041.6333333333334,
+            "max": 2128.1481481481483
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        }
+      }
+    },
+    {
+      "label": "gemini-3.8-flash/US-001",
+      "model": "google/gemini-3.8-flash",
+      "platform_id": "microsoft_agent_framework",
+      "stories": [
+        "US-001"
+      ],
+      "repeats": 3,
+      "tokens_total": {
+        "n": 3,
+        "values": [
+          2110298,
+          1455212,
+          2455043
+        ],
+        "median": 2110298,
+        "min": 1455212,
+        "max": 2455043
+      },
+      "cost_usd": {
+        "n": 3,
+        "values": [
+          1.97684025,
+          1.3708893000000002,
+          2.2883379750000006
+        ],
+        "median": 1.97684025,
+        "min": 1.3708893000000002,
+        "max": 2.2883379750000006
+      },
+      "wall_clock_seconds": {
+        "n": 3,
+        "values": [
+          1064.154039,
+          858.25989,
+          1128.384233
+        ],
+        "median": 1064.154039,
+        "min": 858.25989,
+        "max": 1128.384233
+      },
+      "llm_calls": {
+        "n": 3,
+        "values": [
+          153,
+          118,
+          136
+        ],
+        "median": 136,
+        "min": 118,
+        "max": 153
+      },
+      "prompt_tokens_per_call": {
+        "n": 3,
+        "values": [
+          13325.686274509804,
+          11894.864406779661,
+          17465.941176470587
+        ],
+        "median": 13325.686274509804,
+        "min": 11894.864406779661,
+        "max": 17465.941176470587
+      },
+      "tool_calls": {
+        "n": 3,
+        "values": [
+          118,
+          78,
+          100
+        ],
+        "median": 100,
+        "min": 78,
+        "max": 118
+      },
+      "tool_calls_per_llm_call": {
+        "n": 3,
+        "values": [
+          0.7712418300653595,
+          0.6610169491525424,
+          0.7352941176470589
+        ],
+        "median": 0.7352941176470589,
+        "min": 0.6610169491525424,
+        "max": 0.7712418300653595
+      },
+      "peak_memory_mb": {
+        "n": 3,
+        "values": [
+          240.5,
+          238.39999961853027,
+          241.89999961853027
+        ],
+        "median": 240.5,
+        "min": 238.39999961853027,
+        "max": 241.89999961853027
+      },
+      "redundant_tool_call_rate": {
+        "n": 3,
+        "values": [
+          0.1,
+          0.06117499999999999,
+          0.16970000000000002
+        ],
+        "median": 0.1,
+        "min": 0.06117499999999999,
+        "max": 0.16970000000000002
+      },
+      "llm_deadline_hits": 0,
+      "budget_exhausted_stages": 1,
+      "correctness": {
+        "criteria_met": 12,
+        "criteria_total": 12,
+        "criteria_rate": 1.0,
+        "passing_executions": 3,
+        "tests_green_executions": 3,
+        "deploy_healthy_executions": 3,
+        "stages_passed_executions": 3,
+        "executions": 3,
+        "per_criterion": {
+          "AC-001-1": 3,
+          "AC-001-2": 3,
+          "AC-001-3": 3,
+          "AC-001-4": 3
+        }
+      },
+      "cost_efficiency": {
+        "cost_per_criterion_met": 0.46967229375000014,
+        "cost_per_passing_execution": 1.8786891750000005,
+        "tokens_per_passing_execution": 2006851.0
+      },
+      "failures": {
+        "timeout": 0,
+        "budget": 0,
+        "task": 0
+      },
+      "stages": {
+        "requirements": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              347250,
+              436460,
+              672854
+            ],
+            "median": 436460,
+            "min": 347250,
+            "max": 672854
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              330452,
+              418465,
+              658710
+            ],
+            "median": 418465,
+            "min": 330452,
+            "max": 658710
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.34191465,
+              0.41946300000000003,
+              0.6017797500000002
+            ],
+            "median": 0.41946300000000003,
+            "min": 0.34191465,
+            "max": 0.6017797500000002
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              327.595277,
+              240.215323,
+              245.053198
+            ],
+            "median": 245.053198,
+            "min": 240.215323,
+            "max": 327.595277
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              34,
+              37,
+              41
+            ],
+            "median": 37,
+            "min": 34,
+            "max": 41
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              9719.176470588236,
+              11309.864864864865,
+              16066.09756097561
+            ],
+            "median": 11309.864864864865,
+            "min": 9719.176470588236,
+            "max": 16066.09756097561
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "codegen": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              899346,
+              678510,
+              726056
+            ],
+            "median": 726056,
+            "min": 678510,
+            "max": 899346
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              872296,
+              655586,
+              694333
+            ],
+            "median": 694333,
+            "min": 655586,
+            "max": 872296
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.83122545,
+              0.63541995,
+              0.7036821
+            ],
+            "median": 0.7036821,
+            "min": 0.63541995,
+            "max": 0.83122545
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              275.972477,
+              330.428395,
+              346.387767
+            ],
+            "median": 330.428395,
+            "min": 275.972477,
+            "max": 346.387767
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              45,
+              35,
+              33
+            ],
+            "median": 35,
+            "min": 33,
+            "max": 45
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              19384.355555555554,
+              18731.02857142857,
+              21040.39393939394
+            ],
+            "median": 19384.355555555554,
+            "min": 18731.02857142857,
+            "max": 21040.39393939394
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "testing": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              638484,
+              35517,
+              861107
+            ],
+            "median": 638484,
+            "min": 35517,
+            "max": 861107
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              619320,
+              32720,
+              834273
+            ],
+            "median": 619320,
+            "min": 32720,
+            "max": 834273
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.5899905000000001,
+              0.03853162500000001,
+              0.7989654750000001
+            ],
+            "median": 0.5899905000000001,
+            "min": 0.03853162500000001,
+            "max": 0.7989654750000001
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              284.195603,
+              50.13859,
+              299.79655
+            ],
+            "median": 284.195603,
+            "min": 50.13859,
+            "max": 299.79655
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              50,
+              13,
+              41
+            ],
+            "median": 41,
+            "min": 13,
+            "max": 50
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              12386.4,
+              2516.923076923077,
+              20348.121951219513
+            ],
+            "median": 12386.4,
+            "min": 2516.923076923077,
+            "max": 20348.121951219513
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "deploy": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              225218,
+              304725,
+              195026
+            ],
+            "median": 225218,
+            "min": 195026,
+            "max": 304725
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              216762,
+              296823,
+              188052
+            ],
+            "median": 216762,
+            "min": 188052,
+            "max": 296823
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.21370964999999997,
+              0.277474725,
+              0.18391065
+            ],
+            "median": 0.21370964999999997,
+            "min": 0.18391065,
+            "max": 0.277474725
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              120.955619,
+              186.204314,
+              180.599518
+            ],
+            "median": 180.599518,
+            "min": 120.955619,
+            "max": 186.204314
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              24,
+              33,
+              21
+            ],
+            "median": 24,
+            "min": 21,
+            "max": 33
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              9031.75,
+              8994.636363636364,
+              8954.857142857143
+            ],
+            "median": 8994.636363636364,
+            "min": 8954.857142857143,
+            "max": 9031.75
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        }
+      }
+    },
+    {
+      "label": "gemini-3.8-flash/US-001",
+      "model": "google/gemini-3.8-flash",
+      "platform_id": "openai_agents_sdk",
+      "stories": [
+        "US-001"
+      ],
+      "repeats": 3,
+      "tokens_total": {
+        "n": 3,
+        "values": [
+          160133,
+          149312,
+          243986
+        ],
+        "median": 160133,
+        "min": 149312,
+        "max": 243986
+      },
+      "cost_usd": {
+        "n": 3,
+        "values": [
+          0.171990225,
+          0.15661800000000003,
+          0.24304005
+        ],
+        "median": 0.171990225,
+        "min": 0.15661800000000003,
+        "max": 0.24304005
+      },
+      "wall_clock_seconds": {
+        "n": 3,
+        "values": [
+          349.388233,
+          350.869092,
+          458.087423
+        ],
+        "median": 350.869092,
+        "min": 349.388233,
+        "max": 458.087423
+      },
+      "llm_calls": {
+        "n": 3,
+        "values": [
+          57,
+          59,
+          72
+        ],
+        "median": 59,
+        "min": 57,
+        "max": 72
+      },
+      "prompt_tokens_per_call": {
+        "n": 3,
+        "values": [
+          2597.3333333333335,
+          2358.9830508474574,
+          3212.972222222222
+        ],
+        "median": 2597.3333333333335,
+        "min": 2358.9830508474574,
+        "max": 3212.972222222222
+      },
+      "tool_calls": {
+        "n": 3,
+        "values": [
+          47,
+          49,
+          63
+        ],
+        "median": 49,
+        "min": 47,
+        "max": 63
+      },
+      "tool_calls_per_llm_call": {
+        "n": 3,
+        "values": [
+          0.8245614035087719,
+          0.8305084745762712,
+          0.875
+        ],
+        "median": 0.8305084745762712,
+        "min": 0.8245614035087719,
+        "max": 0.875
+      },
+      "peak_memory_mb": {
+        "n": 3,
+        "values": [
+          260.8999996185303,
+          259.69999980926514,
+          250.5999994277954
+        ],
+        "median": 259.69999980926514,
+        "min": 250.5999994277954,
+        "max": 260.8999996185303
+      },
+      "redundant_tool_call_rate": {
+        "n": 3,
+        "values": [
+          0.025,
+          0.035725,
+          0.03125
+        ],
+        "median": 0.03125,
+        "min": 0.025,
+        "max": 0.035725
+      },
+      "llm_deadline_hits": 0,
+      "budget_exhausted_stages": 0,
+      "correctness": {
+        "criteria_met": 9,
+        "criteria_total": 12,
+        "criteria_rate": 0.75,
+        "passing_executions": 0,
+        "tests_green_executions": 3,
+        "deploy_healthy_executions": 3,
+        "stages_passed_executions": 3,
+        "executions": 3,
+        "per_criterion": {
+          "AC-001-1": 0,
+          "AC-001-2": 3,
+          "AC-001-3": 3,
+          "AC-001-4": 3
+        }
+      },
+      "cost_efficiency": {
+        "cost_per_criterion_met": 0.063516475,
+        "cost_per_passing_execution": null,
+        "tokens_per_passing_execution": null
+      },
+      "failures": {
+        "timeout": 0,
+        "budget": 0,
+        "task": 0
+      },
+      "stages": {
+        "requirements": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              72400,
+              56420,
+              60287
+            ],
+            "median": 60287,
+            "min": 56420,
+            "max": 72400
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              66715,
+              52758,
+              54943
+            ],
+            "median": 54943,
+            "min": 52758,
+            "max": 66715
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.07849049999999999,
+              0.058631100000000005,
+              0.067371975
+            ],
+            "median": 0.067371975,
+            "min": 0.058631100000000005,
+            "max": 0.07849049999999999
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              123.880697,
+              90.002657,
+              81.366797
+            ],
+            "median": 90.002657,
+            "min": 81.366797,
+            "max": 123.880697
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              20,
+              18,
+              17
+            ],
+            "median": 18,
+            "min": 17,
+            "max": 20
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              3335.75,
+              2931.0,
+              3231.9411764705883
+            ],
+            "median": 3231.9411764705883,
+            "min": 2931.0,
+            "max": 3335.75
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "codegen": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              14585,
+              16919,
+              19522
+            ],
+            "median": 16919,
+            "min": 14585,
+            "max": 19522
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              12852,
+              14078,
+              17162
+            ],
+            "median": 14078,
+            "min": 12852,
+            "max": 17162
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.017751525,
+              0.023333475000000003,
+              0.023893650000000002
+            ],
+            "median": 0.023333475000000003,
+            "min": 0.017751525,
+            "max": 0.023893650000000002
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              28.297993,
+              45.317591,
+              50.125069
+            ],
+            "median": 45.317591,
+            "min": 28.297993,
+            "max": 50.125069
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              10,
+              9,
+              11
+            ],
+            "median": 10,
+            "min": 9,
+            "max": 11
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              1285.2,
+              1564.2222222222222,
+              1560.1818181818182
+            ],
+            "median": 1560.1818181818182,
+            "min": 1285.2,
+            "max": 1564.2222222222222
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "testing": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              28880,
+              42408,
+              131211
+            ],
+            "median": 42408,
+            "min": 28880,
+            "max": 131211
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              25878,
+              40114,
+              127288
+            ],
+            "median": 40114,
+            "min": 25878,
+            "max": 127288
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.0337326,
+              0.042556800000000006,
+              0.12119497500000001
+            ],
+            "median": 0.042556800000000006,
+            "min": 0.0337326,
+            "max": 0.12119497500000001
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              68.981418,
+              79.728016,
+              186.652928
+            ],
+            "median": 79.728016,
+            "min": 68.981418,
+            "max": 186.652928
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              12,
+              20,
+              32
+            ],
+            "median": 20,
+            "min": 12,
+            "max": 32
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              2156.5,
+              2005.7,
+              3977.75
+            ],
+            "median": 2156.5,
+            "min": 2005.7,
+            "max": 3977.75
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "deploy": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              44268,
+              33565,
+              32966
+            ],
+            "median": 33565,
+            "min": 32966,
+            "max": 44268
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              42603,
+              32230,
+              31941
+            ],
+            "median": 32230,
+            "min": 31941,
+            "max": 42603
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.0420156,
+              0.032096625000000004,
+              0.03057945
+            ],
+            "median": 0.032096625000000004,
+            "min": 0.03057945,
+            "max": 0.0420156
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              72.206584,
+              75.94851,
+              82.840006
+            ],
+            "median": 75.94851,
+            "min": 72.206584,
+            "max": 82.840006
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              15,
+              12,
+              12
+            ],
+            "median": 12,
+            "min": 12,
+            "max": 15
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              2840.2,
+              2685.8333333333335,
+              2661.75
+            ],
+            "median": 2685.8333333333335,
+            "min": 2661.75,
+            "max": 2840.2
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        }
+      }
+    },
+    {
+      "label": "gpt-5.6-terra/US-001",
+      "model": "openai/gpt-5.6-terra",
+      "platform_id": "crewai",
+      "stories": [
+        "US-001"
+      ],
+      "repeats": 3,
+      "tokens_total": {
+        "n": 3,
+        "values": [
+          126052,
+          87630,
+          121614
+        ],
+        "median": 121614,
+        "min": 87630,
+        "max": 126052
+      },
+      "cost_usd": {
+        "n": 3,
+        "values": [
+          0.38450399999999996,
+          0.30066,
+          0.38499799999999995
+        ],
+        "median": 0.38450399999999996,
+        "min": 0.30066,
+        "max": 0.38499799999999995
+      },
+      "wall_clock_seconds": {
+        "n": 3,
+        "values": [
+          280.382266,
+          254.040694,
+          292.53741
+        ],
+        "median": 280.382266,
+        "min": 254.040694,
+        "max": 292.53741
+      },
+      "llm_calls": {
+        "n": 3,
+        "values": [
+          34,
+          29,
+          38
+        ],
+        "median": 34,
+        "min": 29,
+        "max": 38
+      },
+      "prompt_tokens_per_call": {
+        "n": 3,
+        "values": [
+          3318.0,
+          2589.310344827586,
+          2827.2894736842104
+        ],
+        "median": 2827.2894736842104,
+        "min": 2589.310344827586,
+        "max": 3318.0
+      },
+      "tool_calls": {
+        "n": 3,
+        "values": [
+          68,
+          60,
+          77
+        ],
+        "median": 68,
+        "min": 60,
+        "max": 77
+      },
+      "tool_calls_per_llm_call": {
+        "n": 3,
+        "values": [
+          2.0,
+          2.0689655172413794,
+          2.026315789473684
+        ],
+        "median": 2.026315789473684,
+        "min": 2.0,
+        "max": 2.0689655172413794
+      },
+      "peak_memory_mb": {
+        "n": 3,
+        "values": [
+          327.19999980926514,
+          339.5999994277954,
+          325.5
+        ],
+        "median": 327.19999980926514,
+        "min": 325.5,
+        "max": 339.5999994277954
+      },
+      "redundant_tool_call_rate": {
+        "n": 3,
+        "values": [
+          0.17045,
+          0.099425,
+          0.1111
+        ],
+        "median": 0.1111,
+        "min": 0.099425,
+        "max": 0.17045
+      },
+      "llm_deadline_hits": 0,
+      "budget_exhausted_stages": 0,
+      "correctness": {
+        "criteria_met": 12,
+        "criteria_total": 12,
+        "criteria_rate": 1.0,
+        "passing_executions": 3,
+        "tests_green_executions": 3,
+        "deploy_healthy_executions": 3,
+        "stages_passed_executions": 3,
+        "executions": 3,
+        "per_criterion": {
+          "AC-001-1": 3,
+          "AC-001-2": 3,
+          "AC-001-3": 3,
+          "AC-001-4": 3
+        }
+      },
+      "cost_efficiency": {
+        "cost_per_criterion_met": 0.08918016666666666,
+        "cost_per_passing_execution": 0.35672066666666663,
+        "tokens_per_passing_execution": 111765.33333333333
+      },
+      "failures": {
+        "timeout": 0,
+        "budget": 0,
+        "task": 0
+      },
+      "stages": {
+        "requirements": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              60940,
+              37623,
+              36510
+            ],
+            "median": 37623,
+            "min": 36510,
+            "max": 60940
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              53775,
+              30085,
+              28818
+            ],
+            "median": 30085,
+            "min": 28818,
+            "max": 53775
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.19353,
+              0.150626,
+              0.14994000000000002
+            ],
+            "median": 0.150626,
+            "min": 0.14994000000000002,
+            "max": 0.19353
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              73.553984,
+              63.3953,
+              69.16534
+            ],
+            "median": 69.16534,
+            "min": 63.3953,
+            "max": 73.553984
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              7,
+              7,
+              7
+            ],
+            "median": 7,
+            "min": 7,
+            "max": 7
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              7682.142857142857,
+              4297.857142857143,
+              4116.857142857143
+            ],
+            "median": 4297.857142857143,
+            "min": 4116.857142857143,
+            "max": 7682.142857142857
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "codegen": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              16175,
+              10770,
+              10074
+            ],
+            "median": 10770,
+            "min": 10074,
+            "max": 16175
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              13779,
+              9337,
+              8854
+            ],
+            "median": 9337,
+            "min": 8854,
+            "max": 13779
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.05631,
+              0.03587,
+              0.032347999999999995
+            ],
+            "median": 0.03587,
+            "min": 0.032347999999999995,
+            "max": 0.05631
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              40.760199,
+              24.449098,
+              25.387738
+            ],
+            "median": 25.387738,
+            "min": 24.449098,
+            "max": 40.760199
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              9,
+              7,
+              7
+            ],
+            "median": 7,
+            "min": 7,
+            "max": 9
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              1531.0,
+              1333.857142857143,
+              1264.857142857143
+            ],
+            "median": 1333.857142857143,
+            "min": 1264.857142857143,
+            "max": 1531.0
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "testing": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              17162,
+              17994,
+              44809
+            ],
+            "median": 17994,
+            "min": 17162,
+            "max": 44809
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              15251,
+              16282,
+              41918
+            ],
+            "median": 16282,
+            "min": 15251,
+            "max": 41918
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.053433999999999995,
+              0.053108,
+              0.118528
+            ],
+            "median": 0.053433999999999995,
+            "min": 0.053108,
+            "max": 0.118528
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              44.835755,
+              43.746039,
+              68.24611
+            ],
+            "median": 44.835755,
+            "min": 43.746039,
+            "max": 68.24611
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              8,
+              8,
+              14
+            ],
+            "median": 8,
+            "min": 8,
+            "max": 14
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              1906.375,
+              2035.25,
+              2994.1428571428573
+            ],
+            "median": 2035.25,
+            "min": 1906.375,
+            "max": 2994.1428571428573
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "deploy": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              31775,
+              21243,
+              30221
+            ],
+            "median": 30221,
+            "min": 21243,
+            "max": 31775
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              30007,
+              19386,
+              27847
+            ],
+            "median": 27847,
+            "min": 19386,
+            "max": 30007
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.08123,
+              0.061056000000000006,
+              0.084182
+            ],
+            "median": 0.08123,
+            "min": 0.061056000000000006,
+            "max": 0.084182
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              63.970394,
+              67.745697,
+              70.217044
+            ],
+            "median": 67.745697,
+            "min": 63.970394,
+            "max": 70.217044
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              10,
+              7,
+              10
+            ],
+            "median": 10,
+            "min": 7,
+            "max": 10
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              3000.7,
+              2769.4285714285716,
+              2784.7
+            ],
+            "median": 2784.7,
+            "min": 2769.4285714285716,
+            "max": 3000.7
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        }
+      }
+    },
+    {
+      "label": "gpt-5.6-terra/US-001",
+      "model": "openai/gpt-5.6-terra",
+      "platform_id": "google_adk",
+      "stories": [
+        "US-001"
+      ],
+      "repeats": 3,
+      "tokens_total": {
+        "n": 3,
+        "values": [
+          166868,
+          138238,
+          193265
+        ],
+        "median": 166868,
+        "min": 138238,
+        "max": 193265
+      },
+      "cost_usd": {
+        "n": 3,
+        "values": [
+          0.490796,
+          0.41836599999999996,
+          0.49806
+        ],
+        "median": 0.490796,
+        "min": 0.41836599999999996,
+        "max": 0.49806
+      },
+      "wall_clock_seconds": {
+        "n": 3,
+        "values": [
+          378.260031,
+          338.418209,
+          339.074798
+        ],
+        "median": 339.074798,
+        "min": 338.418209,
+        "max": 378.260031
+      },
+      "llm_calls": {
+        "n": 3,
+        "values": [
+          47,
+          42,
+          42
+        ],
+        "median": 42,
+        "min": 42,
+        "max": 47
+      },
+      "prompt_tokens_per_call": {
+        "n": 3,
+        "values": [
+          3216.2127659574467,
+          2953.5476190476193,
+          4336.0
+        ],
+        "median": 3216.2127659574467,
+        "min": 2953.5476190476193,
+        "max": 4336.0
+      },
+      "tool_calls": {
+        "n": 3,
+        "values": [
+          56,
+          44,
+          48
+        ],
+        "median": 48,
+        "min": 44,
+        "max": 56
+      },
+      "tool_calls_per_llm_call": {
+        "n": 3,
+        "values": [
+          1.1914893617021276,
+          1.0476190476190477,
+          1.1428571428571428
+        ],
+        "median": 1.1428571428571428,
+        "min": 1.0476190476190477,
+        "max": 1.1914893617021276
+      },
+      "peak_memory_mb": {
+        "n": 3,
+        "values": [
+          648.0999994277954,
+          651.0,
+          642.6999998092651
+        ],
+        "median": 648.0999994277954,
+        "min": 642.6999998092651,
+        "max": 651.0
+      },
+      "redundant_tool_call_rate": {
+        "n": 3,
+        "values": [
+          0.16665,
+          0.14582499999999998,
+          0.21875
+        ],
+        "median": 0.16665,
+        "min": 0.14582499999999998,
+        "max": 0.21875
+      },
+      "llm_deadline_hits": 0,
+      "budget_exhausted_stages": 0,
+      "correctness": {
+        "criteria_met": 12,
+        "criteria_total": 12,
+        "criteria_rate": 1.0,
+        "passing_executions": 3,
+        "tests_green_executions": 3,
+        "deploy_healthy_executions": 3,
+        "stages_passed_executions": 3,
+        "executions": 3,
+        "per_criterion": {
+          "AC-001-1": 3,
+          "AC-001-2": 3,
+          "AC-001-3": 3,
+          "AC-001-4": 3
+        }
+      },
+      "cost_efficiency": {
+        "cost_per_criterion_met": 0.1172685,
+        "cost_per_passing_execution": 0.469074,
+        "tokens_per_passing_execution": 166123.66666666666
+      },
+      "failures": {
+        "timeout": 0,
+        "budget": 0,
+        "task": 0
+      },
+      "stages": {
+        "requirements": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              45484,
+              59053,
+              51809
+            ],
+            "median": 51809,
+            "min": 45484,
+            "max": 59053
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              37486,
+              50548,
+              46889
+            ],
+            "median": 46889,
+            "min": 37486,
+            "max": 50548
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.17094800000000002,
+              0.20315599999999998,
+              0.15281799999999998
+            ],
+            "median": 0.17094800000000002,
+            "min": 0.15281799999999998,
+            "max": 0.20315599999999998
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              91.747086,
+              96.314394,
+              77.194095
+            ],
+            "median": 91.747086,
+            "min": 77.194095,
+            "max": 96.314394
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              8,
+              12,
+              9
+            ],
+            "median": 9,
+            "min": 8,
+            "max": 12
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              4685.75,
+              4212.333333333333,
+              5209.888888888889
+            ],
+            "median": 4685.75,
+            "min": 4212.333333333333,
+            "max": 5209.888888888889
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "codegen": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              12307,
+              11399,
+              12046
+            ],
+            "median": 12046,
+            "min": 11399,
+            "max": 12307
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              10654,
+              10087,
+              10543
+            ],
+            "median": 10543,
+            "min": 10087,
+            "max": 10654
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.041144,
+              0.035918,
+              0.039122
+            ],
+            "median": 0.039122,
+            "min": 0.035918,
+            "max": 0.041144
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              30.532849,
+              26.811825,
+              27.759673
+            ],
+            "median": 27.759673,
+            "min": 26.811825,
+            "max": 30.532849
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              8,
+              8,
+              8
+            ],
+            "median": 8,
+            "min": 8,
+            "max": 8
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              1331.75,
+              1260.875,
+              1317.875
+            ],
+            "median": 1317.875,
+            "min": 1260.875,
+            "max": 1331.75
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "testing": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              31110,
+              32797,
+              28689
+            ],
+            "median": 31110,
+            "min": 28689,
+            "max": 32797
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              28022,
+              30223,
+              26097
+            ],
+            "median": 28022,
+            "min": 26097,
+            "max": 30223
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.0931,
+              0.09133400000000001,
+              0.083298
+            ],
+            "median": 0.09133400000000001,
+            "min": 0.083298,
+            "max": 0.0931
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              67.453134,
+              60.053761,
+              55.619259
+            ],
+            "median": 60.053761,
+            "min": 55.619259,
+            "max": 67.453134
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              12,
+              11,
+              10
+            ],
+            "median": 11,
+            "min": 10,
+            "max": 12
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              2335.1666666666665,
+              2747.5454545454545,
+              2609.7
+            ],
+            "median": 2609.7,
+            "min": 2335.1666666666665,
+            "max": 2747.5454545454545
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "deploy": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              77967,
+              34989,
+              100721
+            ],
+            "median": 77967,
+            "min": 34989,
+            "max": 100721
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              75000,
+              33191,
+              98583
+            ],
+            "median": 75000,
+            "min": 33191,
+            "max": 98583
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.185604,
+              0.087958,
+              0.22282200000000002
+            ],
+            "median": 0.185604,
+            "min": 0.087958,
+            "max": 0.22282200000000002
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              95.650506,
+              66.354538,
+              95.313325
+            ],
+            "median": 95.313325,
+            "min": 66.354538,
+            "max": 95.650506
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              19,
+              11,
+              15
+            ],
+            "median": 15,
+            "min": 11,
+            "max": 19
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              3947.3684210526317,
+              3017.3636363636365,
+              6572.2
+            ],
+            "median": 3947.3684210526317,
+            "min": 3017.3636363636365,
+            "max": 6572.2
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        }
+      }
+    },
+    {
+      "label": "gpt-5.6-terra/US-001",
+      "model": "openai/gpt-5.6-terra",
+      "platform_id": "langgraph",
+      "stories": [
+        "US-001"
+      ],
+      "repeats": 3,
+      "tokens_total": {
+        "n": 3,
+        "values": [
+          162127,
+          236068,
+          166394
+        ],
+        "median": 166394,
+        "min": 162127,
+        "max": 236068
+      },
+      "cost_usd": {
+        "n": 3,
+        "values": [
+          0.4501239999999999,
+          0.6003560000000001,
+          0.46356800000000004
+        ],
+        "median": 0.46356800000000004,
+        "min": 0.4501239999999999,
+        "max": 0.6003560000000001
+      },
+      "wall_clock_seconds": {
+        "n": 3,
+        "values": [
+          314.151124,
+          290.465142,
+          313.647855
+        ],
+        "median": 313.647855,
+        "min": 290.465142,
+        "max": 314.151124
+      },
+      "llm_calls": {
+        "n": 3,
+        "values": [
+          43,
+          48,
+          47
+        ],
+        "median": 47,
+        "min": 43,
+        "max": 48
+      },
+      "prompt_tokens_per_call": {
+        "n": 3,
+        "values": [
+          3477.6744186046512,
+          4650.958333333333,
+          3262.0425531914893
+        ],
+        "median": 3477.6744186046512,
+        "min": 3262.0425531914893,
+        "max": 4650.958333333333
+      },
+      "tool_calls": {
+        "n": 3,
+        "values": [
+          92,
+          100,
+          83
+        ],
+        "median": 92,
+        "min": 83,
+        "max": 100
+      },
+      "tool_calls_per_llm_call": {
+        "n": 3,
+        "values": [
+          2.13953488372093,
+          2.0833333333333335,
+          1.7659574468085106
+        ],
+        "median": 2.0833333333333335,
+        "min": 1.7659574468085106,
+        "max": 2.13953488372093
+      },
+      "peak_memory_mb": {
+        "n": 3,
+        "values": [
+          502.0,
+          265.79999923706055,
+          262.0
+        ],
+        "median": 265.79999923706055,
+        "min": 262.0,
+        "max": 502.0
+      },
+      "redundant_tool_call_rate": {
+        "n": 3,
+        "values": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "llm_deadline_hits": 0,
+      "budget_exhausted_stages": 0,
+      "correctness": {
+        "criteria_met": 12,
+        "criteria_total": 12,
+        "criteria_rate": 1.0,
+        "passing_executions": 3,
+        "tests_green_executions": 3,
+        "deploy_healthy_executions": 3,
+        "stages_passed_executions": 3,
+        "executions": 3,
+        "per_criterion": {
+          "AC-001-1": 3,
+          "AC-001-2": 3,
+          "AC-001-3": 3,
+          "AC-001-4": 3
+        }
+      },
+      "cost_efficiency": {
+        "cost_per_criterion_met": 0.12617066666666668,
+        "cost_per_passing_execution": 0.5046826666666667,
+        "tokens_per_passing_execution": 188196.33333333334
+      },
+      "failures": {
+        "timeout": 0,
+        "budget": 0,
+        "task": 0
+      },
+      "stages": {
+        "requirements": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              73586,
+              52977,
+              72388
+            ],
+            "median": 72388,
+            "min": 52977,
+            "max": 73586
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              68931,
+              49191,
+              67145
+            ],
+            "median": 67145,
+            "min": 49191,
+            "max": 68931
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.19372199999999998,
+              0.143814,
+              0.19720600000000002
+            ],
+            "median": 0.19372199999999998,
+            "min": 0.143814,
+            "max": 0.19720600000000002
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              51.783624,
+              41.1018,
+              64.661462
+            ],
+            "median": 51.783624,
+            "min": 41.1018,
+            "max": 64.661462
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              9,
+              10,
+              13
+            ],
+            "median": 10,
+            "min": 9,
+            "max": 13
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              7659.0,
+              4919.1,
+              5165.0
+            ],
+            "median": 5165.0,
+            "min": 4919.1,
+            "max": 7659.0
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "codegen": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              17397,
+              7066,
+              10049
+            ],
+            "median": 10049,
+            "min": 7066,
+            "max": 17397
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              15066,
+              5988,
+              8280
+            ],
+            "median": 8280,
+            "min": 5988,
+            "max": 15066
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.058103999999999996,
+              0.024911999999999997,
+              0.037788
+            ],
+            "median": 0.037788,
+            "min": 0.024911999999999997,
+            "max": 0.058103999999999996
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              47.26568,
+              21.684253,
+              32.660809
+            ],
+            "median": 32.660809,
+            "min": 21.684253,
+            "max": 47.26568
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              9,
+              7,
+              9
+            ],
+            "median": 9,
+            "min": 7,
+            "max": 9
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              1674.0,
+              855.4285714285714,
+              920.0
+            ],
+            "median": 920.0,
+            "min": 855.4285714285714,
+            "max": 1674.0
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "testing": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              34285,
+              30820,
+              27420
+            ],
+            "median": 30820,
+            "min": 27420,
+            "max": 34285
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              31085,
+              27731,
+              23690
+            ],
+            "median": 27731,
+            "min": 23690,
+            "max": 31085
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.10056999999999996,
+              0.09253,
+              0.09214000000000001
+            ],
+            "median": 0.09253,
+            "min": 0.09214000000000001,
+            "max": 0.10056999999999996
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              73.330865,
+              57.111993,
+              74.789027
+            ],
+            "median": 73.330865,
+            "min": 57.111993,
+            "max": 74.789027
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              14,
+              12,
+              12
+            ],
+            "median": 12,
+            "min": 12,
+            "max": 14
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              2220.3571428571427,
+              2310.9166666666665,
+              1974.1666666666667
+            ],
+            "median": 2220.3571428571427,
+            "min": 1974.1666666666667,
+            "max": 2310.9166666666665
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "deploy": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              36859,
+              145205,
+              56537
+            ],
+            "median": 56537,
+            "min": 36859,
+            "max": 145205
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              34458,
+              140336,
+              54201
+            ],
+            "median": 54201,
+            "min": 34458,
+            "max": 140336
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.09772799999999998,
+              0.33910000000000007,
+              0.136434
+            ],
+            "median": 0.136434,
+            "min": 0.09772799999999998,
+            "max": 0.33910000000000007
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              83.334578,
+              112.482376,
+              84.551104
+            ],
+            "median": 84.551104,
+            "min": 83.334578,
+            "max": 112.482376
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              11,
+              19,
+              13
+            ],
+            "median": 13,
+            "min": 11,
+            "max": 19
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              3132.5454545454545,
+              7386.105263157895,
+              4169.307692307692
+            ],
+            "median": 4169.307692307692,
+            "min": 3132.5454545454545,
+            "max": 7386.105263157895
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        }
+      }
+    },
+    {
+      "label": "gpt-5.6-terra/US-001",
+      "model": "openai/gpt-5.6-terra",
+      "platform_id": "microsoft_agent_framework",
+      "stories": [
+        "US-001"
+      ],
+      "repeats": 3,
+      "tokens_total": {
+        "n": 3,
+        "values": [
+          447573,
+          723707,
+          534451
+        ],
+        "median": 534451,
+        "min": 447573,
+        "max": 723707
+      },
+      "cost_usd": {
+        "n": 3,
+        "values": [
+          1.083356,
+          1.6835739999999997,
+          1.2756020000000001
+        ],
+        "median": 1.2756020000000001,
+        "min": 1.083356,
+        "max": 1.6835739999999997
+      },
+      "wall_clock_seconds": {
+        "n": 3,
+        "values": [
+          500.483233,
+          385.377618,
+          385.050387
+        ],
+        "median": 385.377618,
+        "min": 385.050387,
+        "max": 500.483233
+      },
+      "llm_calls": {
+        "n": 3,
+        "values": [
+          58,
+          67,
+          65
+        ],
+        "median": 65,
+        "min": 58,
+        "max": 67
+      },
+      "prompt_tokens_per_call": {
+        "n": 3,
+        "values": [
+          7392.275862068966,
+          10449.119402985074,
+          7904.323076923077
+        ],
+        "median": 7904.323076923077,
+        "min": 7392.275862068966,
+        "max": 10449.119402985074
+      },
+      "tool_calls": {
+        "n": 3,
+        "values": [
+          41,
+          54,
+          44
+        ],
+        "median": 44,
+        "min": 41,
+        "max": 54
+      },
+      "tool_calls_per_llm_call": {
+        "n": 3,
+        "values": [
+          0.7068965517241379,
+          0.8059701492537313,
+          0.676923076923077
+        ],
+        "median": 0.7068965517241379,
+        "min": 0.676923076923077,
+        "max": 0.8059701492537313
+      },
+      "peak_memory_mb": {
+        "n": 3,
+        "values": [
+          240.19999980926514,
+          243.29999923706055,
+          264.8999996185303
+        ],
+        "median": 243.29999923706055,
+        "min": 240.19999980926514,
+        "max": 264.8999996185303
+      },
+      "redundant_tool_call_rate": {
+        "n": 3,
+        "values": [
+          0.15,
+          0.298625,
+          0.19444999999999998
+        ],
+        "median": 0.19444999999999998,
+        "min": 0.15,
+        "max": 0.298625
+      },
+      "llm_deadline_hits": 1,
+      "budget_exhausted_stages": 0,
+      "correctness": {
+        "criteria_met": 12,
+        "criteria_total": 12,
+        "criteria_rate": 1.0,
+        "passing_executions": 3,
+        "tests_green_executions": 3,
+        "deploy_healthy_executions": 3,
+        "stages_passed_executions": 3,
+        "executions": 3,
+        "per_criterion": {
+          "AC-001-1": 3,
+          "AC-001-2": 3,
+          "AC-001-3": 3,
+          "AC-001-4": 3
+        }
+      },
+      "cost_efficiency": {
+        "cost_per_criterion_met": 0.33687766666666663,
+        "cost_per_passing_execution": 1.3475106666666665,
+        "tokens_per_passing_execution": 568577.0
+      },
+      "failures": {
+        "timeout": 0,
+        "budget": 0,
+        "task": 0
+      },
+      "stages": {
+        "requirements": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              132836,
+              345290,
+              138551
+            ],
+            "median": 138551,
+            "min": 132836,
+            "max": 345290
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              125048,
+              334109,
+              130962
+            ],
+            "median": 130962,
+            "min": 125048,
+            "max": 334109
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.3435520000000001,
+              0.8023899999999999,
+              0.352992
+            ],
+            "median": 0.352992,
+            "min": 0.3435520000000001,
+            "max": 0.8023899999999999
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              87.58535,
+              116.113447,
+              93.7087
+            ],
+            "median": 93.7087,
+            "min": 87.58535,
+            "max": 116.113447
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              13,
+              18,
+              14
+            ],
+            "median": 14,
+            "min": 13,
+            "max": 18
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              9619.076923076924,
+              18561.61111111111,
+              9354.42857142857
+            ],
+            "median": 9619.076923076924,
+            "min": 9354.42857142857,
+            "max": 18561.61111111111
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "codegen": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              72041,
+              142753,
+              142011
+            ],
+            "median": 142011,
+            "min": 72041,
+            "max": 142753
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              68837,
+              138033,
+              137437
+            ],
+            "median": 137437,
+            "min": 68837,
+            "max": 138033
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.176122,
+              0.33270599999999995,
+              0.329762
+            ],
+            "median": 0.329762,
+            "min": 0.176122,
+            "max": 0.33270599999999995
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              41.899551,
+              64.858341,
+              65.76628
+            ],
+            "median": 64.858341,
+            "min": 41.899551,
+            "max": 65.76628
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              12,
+              18,
+              18
+            ],
+            "median": 18,
+            "min": 12,
+            "max": 18
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              5736.416666666667,
+              7668.5,
+              7635.388888888889
+            ],
+            "median": 7635.388888888889,
+            "min": 5736.416666666667,
+            "max": 7668.5
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "testing": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              105795,
+              101942,
+              114228
+            ],
+            "median": 105795,
+            "min": 101942,
+            "max": 114228
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              101188,
+              97632,
+              109199
+            ],
+            "median": 101188,
+            "min": 97632,
+            "max": 109199
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.25766,
+              0.24698399999999998,
+              0.278746
+            ],
+            "median": 0.25766,
+            "min": 0.24698399999999998,
+            "max": 0.278746
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              239.886902,
+              69.42927,
+              89.166245
+            ],
+            "median": 89.166245,
+            "min": 69.42927,
+            "max": 239.886902
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              15,
+              14,
+              15
+            ],
+            "median": 15,
+            "min": 14,
+            "max": 15
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              6745.866666666667,
+              6973.714285714285,
+              7279.933333333333
+            ],
+            "median": 6973.714285714285,
+            "min": 6745.866666666667,
+            "max": 7279.933333333333
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "deploy": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              136901,
+              133722,
+              139661
+            ],
+            "median": 136901,
+            "min": 133722,
+            "max": 139661
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              133679,
+              130317,
+              136183
+            ],
+            "median": 133679,
+            "min": 130317,
+            "max": 136183
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.30602199999999996,
+              0.301494,
+              0.314102
+            ],
+            "median": 0.30602199999999996,
+            "min": 0.301494,
+            "max": 0.314102
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              77.033792,
+              82.36646,
+              83.661073
+            ],
+            "median": 82.36646,
+            "min": 77.033792,
+            "max": 83.661073
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              18,
+              17,
+              18
+            ],
+            "median": 18,
+            "min": 17,
+            "max": 18
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              7426.611111111111,
+              7665.705882352941,
+              7565.722222222223
+            ],
+            "median": 7565.722222222223,
+            "min": 7426.611111111111,
+            "max": 7665.705882352941
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        }
+      }
+    },
+    {
+      "label": "gpt-5.6-terra/US-001",
+      "model": "openai/gpt-5.6-terra",
+      "platform_id": "openai_agents_sdk",
+      "stories": [
+        "US-001"
+      ],
+      "repeats": 3,
+      "tokens_total": {
+        "n": 3,
+        "values": [
+          51230,
+          53944,
+          67959
+        ],
+        "median": 53944,
+        "min": 51230,
+        "max": 67959
+      },
+      "cost_usd": {
+        "n": 3,
+        "values": [
+          0.17352,
+          0.183608,
+          0.218708
+        ],
+        "median": 0.183608,
+        "min": 0.17352,
+        "max": 0.218708
+      },
+      "wall_clock_seconds": {
+        "n": 3,
+        "values": [
+          191.484627,
+          200.010787,
+          226.142521
+        ],
+        "median": 200.010787,
+        "min": 191.484627,
+        "max": 226.142521
+      },
+      "llm_calls": {
+        "n": 3,
+        "values": [
+          21,
+          21,
+          25
+        ],
+        "median": 21,
+        "min": 21,
+        "max": 25
+      },
+      "prompt_tokens_per_call": {
+        "n": 3,
+        "values": [
+          2101.1428571428573,
+          2208.190476190476,
+          2387.2
+        ],
+        "median": 2208.190476190476,
+        "min": 2101.1428571428573,
+        "max": 2387.2
+      },
+      "tool_calls": {
+        "n": 3,
+        "values": [
+          21,
+          20,
+          26
+        ],
+        "median": 21,
+        "min": 20,
+        "max": 26
+      },
+      "tool_calls_per_llm_call": {
+        "n": 3,
+        "values": [
+          1.0,
+          0.9523809523809523,
+          1.04
+        ],
+        "median": 1.0,
+        "min": 0.9523809523809523,
+        "max": 1.04
+      },
+      "peak_memory_mb": {
+        "n": 3,
+        "values": [
+          264.79999923706055,
+          256.5999994277954,
+          253.0
+        ],
+        "median": 256.5999994277954,
+        "min": 253.0,
+        "max": 264.79999923706055
+      },
+      "redundant_tool_call_rate": {
+        "n": 3,
+        "values": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "llm_deadline_hits": 0,
+      "budget_exhausted_stages": 0,
+      "correctness": {
+        "criteria_met": 12,
+        "criteria_total": 12,
+        "criteria_rate": 1.0,
+        "passing_executions": 3,
+        "tests_green_executions": 3,
+        "deploy_healthy_executions": 3,
+        "stages_passed_executions": 3,
+        "executions": 3,
+        "per_criterion": {
+          "AC-001-1": 3,
+          "AC-001-2": 3,
+          "AC-001-3": 3,
+          "AC-001-4": 3
+        }
+      },
+      "cost_efficiency": {
+        "cost_per_criterion_met": 0.04798633333333333,
+        "cost_per_passing_execution": 0.19194533333333333,
+        "tokens_per_passing_execution": 57711.0
+      },
+      "failures": {
+        "timeout": 0,
+        "budget": 0,
+        "task": 0
+      },
+      "stages": {
+        "requirements": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              14331,
+              15358,
+              20128
+            ],
+            "median": 15358,
+            "min": 14331,
+            "max": 20128
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              10985,
+              11681,
+              16007
+            ],
+            "median": 11681,
+            "min": 10985,
+            "max": 16007
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.06212200000000001,
+              0.06748599999999999,
+              0.08146600000000001
+            ],
+            "median": 0.06748599999999999,
+            "min": 0.06212200000000001,
+            "max": 0.08146600000000001
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              34.519091,
+              39.934852,
+              47.127231
+            ],
+            "median": 39.934852,
+            "min": 34.519091,
+            "max": 47.127231
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              4,
+              4,
+              5
+            ],
+            "median": 4,
+            "min": 4,
+            "max": 5
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              2746.25,
+              2920.25,
+              3201.4
+            ],
+            "median": 2920.25,
+            "min": 2746.25,
+            "max": 3201.4
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "codegen": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              5031,
+              4492,
+              5039
+            ],
+            "median": 5031,
+            "min": 4492,
+            "max": 5039
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              4358,
+              3223,
+              4368
+            ],
+            "median": 4358,
+            "min": 3223,
+            "max": 4368
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.016792,
+              0.021674,
+              0.016788
+            ],
+            "median": 0.016792,
+            "min": 0.016788,
+            "max": 0.021674
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              10.032871,
+              17.217478,
+              9.2863
+            ],
+            "median": 10.032871,
+            "min": 9.2863,
+            "max": 17.217478
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              4,
+              3,
+              4
+            ],
+            "median": 4,
+            "min": 3,
+            "max": 4
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              1089.5,
+              1074.3333333333333,
+              1092.0
+            ],
+            "median": 1089.5,
+            "min": 1074.3333333333333,
+            "max": 1092.0
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "testing": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              13149,
+              12826,
+              24040
+            ],
+            "median": 13149,
+            "min": 12826,
+            "max": 24040
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              10969,
+              11077,
+              21510
+            ],
+            "median": 11077,
+            "min": 10969,
+            "max": 21510
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.048098,
+              0.04314200000000001,
+              0.07338
+            ],
+            "median": 0.048098,
+            "min": 0.04314200000000001,
+            "max": 0.07338
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              40.355369,
+              36.196977,
+              58.454642
+            ],
+            "median": 40.355369,
+            "min": 36.196977,
+            "max": 58.454642
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              6,
+              6,
+              9
+            ],
+            "median": 6,
+            "min": 6,
+            "max": 9
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              1828.1666666666667,
+              1846.1666666666667,
+              2390.0
+            ],
+            "median": 1846.1666666666667,
+            "min": 1828.1666666666667,
+            "max": 2390.0
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "deploy": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              18719,
+              21268,
+              18752
+            ],
+            "median": 18752,
+            "min": 18719,
+            "max": 21268
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              17812,
+              20391,
+              17795
+            ],
+            "median": 17812,
+            "min": 17795,
+            "max": 20391
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.046508,
+              0.051306000000000004,
+              0.047074
+            ],
+            "median": 0.047074,
+            "min": 0.046508,
+            "max": 0.051306000000000004
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              49.505978,
+              50.548499,
+              50.324866
+            ],
+            "median": 50.324866,
+            "min": 49.505978,
+            "max": 50.548499
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              7,
+              8,
+              7
+            ],
+            "median": 7,
+            "min": 7,
+            "max": 8
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              2544.5714285714284,
+              2548.875,
+              2542.1428571428573
+            ],
+            "median": 2544.5714285714284,
+            "min": 2542.1428571428573,
+            "max": 2548.875
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        }
+      }
+    },
+    {
+      "label": "sonnet-5.5/US-001",
+      "model": "anthropic/claude-sonnet-5.5",
+      "platform_id": "crewai",
+      "stories": [
+        "US-001"
+      ],
+      "repeats": 3,
+      "tokens_total": {
+        "n": 3,
+        "values": [
+          179427,
+          191804,
+          193624
+        ],
+        "median": 191804,
+        "min": 179427,
+        "max": 193624
+      },
+      "cost_usd": {
+        "n": 3,
+        "values": [
+          0.592838,
+          0.617464,
+          0.666152
+        ],
+        "median": 0.617464,
+        "min": 0.592838,
+        "max": 0.666152
+      },
+      "wall_clock_seconds": {
+        "n": 3,
+        "values": [
+          294.12348,
+          299.183316,
+          322.519151
+        ],
+        "median": 299.183316,
+        "min": 294.12348,
+        "max": 322.519151
+      },
+      "llm_calls": {
+        "n": 3,
+        "values": [
+          32,
+          31,
+          30
+        ],
+        "median": 31,
+        "min": 30,
+        "max": 32
+      },
+      "prompt_tokens_per_call": {
+        "n": 3,
+        "values": [
+          4693.09375,
+          5244.258064516129,
+          5292.033333333334
+        ],
+        "median": 5244.258064516129,
+        "min": 4693.09375,
+        "max": 5292.033333333334
+      },
+      "tool_calls": {
+        "n": 3,
+        "values": [
+          47,
+          50,
+          45
+        ],
+        "median": 47,
+        "min": 45,
+        "max": 50
+      },
+      "tool_calls_per_llm_call": {
+        "n": 3,
+        "values": [
+          1.46875,
+          1.6129032258064515,
+          1.5
+        ],
+        "median": 1.5,
+        "min": 1.46875,
+        "max": 1.6129032258064515
+      },
+      "peak_memory_mb": {
+        "n": 3,
+        "values": [
+          312.5999994277954,
+          306.8999996185303,
+          459.5
+        ],
+        "median": 312.5999994277954,
+        "min": 306.8999996185303,
+        "max": 459.5
+      },
+      "redundant_tool_call_rate": {
+        "n": 3,
+        "values": [
+          0.16025,
+          0.26282500000000003,
+          0.167575
+        ],
+        "median": 0.167575,
+        "min": 0.16025,
+        "max": 0.26282500000000003
+      },
+      "llm_deadline_hits": 0,
+      "budget_exhausted_stages": 0,
+      "correctness": {
+        "criteria_met": 12,
+        "criteria_total": 12,
+        "criteria_rate": 1.0,
+        "passing_executions": 3,
+        "tests_green_executions": 3,
+        "deploy_healthy_executions": 3,
+        "stages_passed_executions": 3,
+        "executions": 3,
+        "per_criterion": {
+          "AC-001-1": 3,
+          "AC-001-2": 3,
+          "AC-001-3": 3,
+          "AC-001-4": 3
+        }
+      },
+      "cost_efficiency": {
+        "cost_per_criterion_met": 0.15637116666666664,
+        "cost_per_passing_execution": 0.6254846666666666,
+        "tokens_per_passing_execution": 188285.0
+      },
+      "failures": {
+        "timeout": 0,
+        "budget": 0,
+        "task": 0
+      },
+      "stages": {
+        "requirements": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              41598,
+              56156,
+              56499
+            ],
+            "median": 56156,
+            "min": 41598,
+            "max": 56499
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              32900,
+              45272,
+              43604
+            ],
+            "median": 43604,
+            "min": 32900,
+            "max": 45272
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.15278,
+              0.199384,
+              0.21615800000000002
+            ],
+            "median": 0.199384,
+            "min": 0.15278,
+            "max": 0.21615800000000002
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              52.097335,
+              63.329213,
+              75.284792
+            ],
+            "median": 63.329213,
+            "min": 52.097335,
+            "max": 75.284792
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              6,
+              7,
+              6
+            ],
+            "median": 6,
+            "min": 6,
+            "max": 7
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              5483.333333333333,
+              6467.428571428572,
+              7267.333333333333
+            ],
+            "median": 6467.428571428572,
+            "min": 5483.333333333333,
+            "max": 7267.333333333333
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "codegen": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              36378,
+              29349,
+              33122
+            ],
+            "median": 33122,
+            "min": 29349,
+            "max": 36378
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              30215,
+              24879,
+              26078
+            ],
+            "median": 26078,
+            "min": 24879,
+            "max": 30215
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.12206,
+              0.094458,
+              0.12259600000000001
+            ],
+            "median": 0.12206,
+            "min": 0.094458,
+            "max": 0.12259600000000001
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              44.948822,
+              32.842885,
+              46.80266
+            ],
+            "median": 44.948822,
+            "min": 32.842885,
+            "max": 46.80266
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              9,
+              7,
+              7
+            ],
+            "median": 7,
+            "min": 7,
+            "max": 9
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              3357.222222222222,
+              3554.1428571428573,
+              3725.4285714285716
+            ],
+            "median": 3554.1428571428573,
+            "min": 3357.222222222222,
+            "max": 3725.4285714285716
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "testing": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              65887,
+              64158,
+              60454
+            ],
+            "median": 64158,
+            "min": 60454,
+            "max": 65887
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              54433,
+              52620,
+              48938
+            ],
+            "median": 52620,
+            "min": 48938,
+            "max": 54433
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.223406,
+              0.22061999999999998,
+              0.21303600000000003
+            ],
+            "median": 0.22061999999999998,
+            "min": 0.21303600000000003,
+            "max": 0.223406
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              83.781942,
+              89.987958,
+              81.99763
+            ],
+            "median": 83.781942,
+            "min": 81.99763,
+            "max": 89.987958
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              9,
+              8,
+              8
+            ],
+            "median": 8,
+            "min": 8,
+            "max": 9
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              6048.111111111111,
+              6577.5,
+              6117.25
+            ],
+            "median": 6117.25,
+            "min": 6048.111111111111,
+            "max": 6577.5
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "deploy": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              35564,
+              42141,
+              43549
+            ],
+            "median": 42141,
+            "min": 35564,
+            "max": 43549
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              32631,
+              39801,
+              40141
+            ],
+            "median": 39801,
+            "min": 32631,
+            "max": 40141
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.094592,
+              0.10300199999999998,
+              0.11436199999999999
+            ],
+            "median": 0.10300199999999998,
+            "min": 0.094592,
+            "max": 0.11436199999999999
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              55.349988,
+              54.694476,
+              62.143068
+            ],
+            "median": 55.349988,
+            "min": 54.694476,
+            "max": 62.143068
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              8,
+              9,
+              9
+            ],
+            "median": 9,
+            "min": 8,
+            "max": 9
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              4078.875,
+              4422.333333333333,
+              4460.111111111111
+            ],
+            "median": 4422.333333333333,
+            "min": 4078.875,
+            "max": 4460.111111111111
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        }
+      }
+    },
+    {
+      "label": "sonnet-5.5/US-001",
+      "model": "anthropic/claude-sonnet-5.5",
+      "platform_id": "google_adk",
+      "stories": [
+        "US-001"
+      ],
+      "repeats": 3,
+      "tokens_total": {
+        "n": 3,
+        "values": [
+          230501,
+          241454,
+          256537
+        ],
+        "median": 241454,
+        "min": 230501,
+        "max": 256537
+      },
+      "cost_usd": {
+        "n": 3,
+        "values": [
+          0.684226,
+          0.7224440000000001,
+          0.75861
+        ],
+        "median": 0.7224440000000001,
+        "min": 0.684226,
+        "max": 0.75861
+      },
+      "wall_clock_seconds": {
+        "n": 3,
+        "values": [
+          373.994037,
+          367.092382,
+          374.494434
+        ],
+        "median": 373.994037,
+        "min": 367.092382,
+        "max": 374.494434
+      },
+      "llm_calls": {
+        "n": 3,
+        "values": [
+          41,
+          40,
+          41
+        ],
+        "median": 41,
+        "min": 40,
+        "max": 41
+      },
+      "prompt_tokens_per_call": {
+        "n": 3,
+        "values": [
+          4941.414634146341,
+          5287.8,
+          5508.414634146341
+        ],
+        "median": 5287.8,
+        "min": 4941.414634146341,
+        "max": 5508.414634146341
+      },
+      "tool_calls": {
+        "n": 3,
+        "values": [
+          51,
+          44,
+          44
+        ],
+        "median": 44,
+        "min": 44,
+        "max": 51
+      },
+      "tool_calls_per_llm_call": {
+        "n": 3,
+        "values": [
+          1.2439024390243902,
+          1.1,
+          1.0731707317073171
+        ],
+        "median": 1.1,
+        "min": 1.0731707317073171,
+        "max": 1.2439024390243902
+      },
+      "peak_memory_mb": {
+        "n": 3,
+        "values": [
+          640.5999994277954,
+          653.0999994277954,
+          639.0
+        ],
+        "median": 640.5999994277954,
+        "min": 639.0,
+        "max": 653.0999994277954
+      },
+      "redundant_tool_call_rate": {
+        "n": 3,
+        "values": [
+          0.098225,
+          0.09375,
+          0.041675
+        ],
+        "median": 0.09375,
+        "min": 0.041675,
+        "max": 0.098225
+      },
+      "llm_deadline_hits": 0,
+      "budget_exhausted_stages": 0,
+      "correctness": {
+        "criteria_met": 12,
+        "criteria_total": 12,
+        "criteria_rate": 1.0,
+        "passing_executions": 3,
+        "tests_green_executions": 3,
+        "deploy_healthy_executions": 3,
+        "stages_passed_executions": 3,
+        "executions": 3,
+        "per_criterion": {
+          "AC-001-1": 3,
+          "AC-001-2": 3,
+          "AC-001-3": 3,
+          "AC-001-4": 3
+        }
+      },
+      "cost_efficiency": {
+        "cost_per_criterion_met": 0.18044000000000002,
+        "cost_per_passing_execution": 0.7217600000000001,
+        "tokens_per_passing_execution": 242830.66666666666
+      },
+      "failures": {
+        "timeout": 0,
+        "budget": 0,
+        "task": 0
+      },
+      "stages": {
+        "requirements": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              64203,
+              60211,
+              67821
+            ],
+            "median": 64203,
+            "min": 60211,
+            "max": 67821
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              54065,
+              48627,
+              54768
+            ],
+            "median": 54065,
+            "min": 48627,
+            "max": 54768
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.20951,
+              0.213094,
+              0.240066
+            ],
+            "median": 0.213094,
+            "min": 0.20951,
+            "max": 0.240066
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              72.085591,
+              79.624185,
+              87.916567
+            ],
+            "median": 79.624185,
+            "min": 72.085591,
+            "max": 87.916567
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              11,
+              8,
+              8
+            ],
+            "median": 8,
+            "min": 8,
+            "max": 11
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              4915.0,
+              6078.375,
+              6846.0
+            ],
+            "median": 6078.375,
+            "min": 4915.0,
+            "max": 6846.0
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "codegen": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              33280,
+              39254,
+              47628
+            ],
+            "median": 39254,
+            "min": 33280,
+            "max": 47628
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              27789,
+              32720,
+              41505
+            ],
+            "median": 32720,
+            "min": 27789,
+            "max": 41505
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.11048799999999999,
+              0.13078,
+              0.14424000000000003
+            ],
+            "median": 0.13078,
+            "min": 0.11048799999999999,
+            "max": 0.14424000000000003
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              51.501344,
+              45.517367,
+              46.542116
+            ],
+            "median": 46.542116,
+            "min": 45.517367,
+            "max": 51.501344
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              8,
+              9,
+              10
+            ],
+            "median": 9,
+            "min": 8,
+            "max": 10
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              3473.625,
+              3635.5555555555557,
+              4150.5
+            ],
+            "median": 3635.5555555555557,
+            "min": 3473.625,
+            "max": 4150.5
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "testing": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              69338,
+              78499,
+              75009
+            ],
+            "median": 75009,
+            "min": 69338,
+            "max": 78499
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              60654,
+              69632,
+              66780
+            ],
+            "median": 66780,
+            "min": 60654,
+            "max": 69632
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.20814800000000003,
+              0.22793400000000003,
+              0.21585
+            ],
+            "median": 0.21585,
+            "min": 0.20814800000000003,
+            "max": 0.22793400000000003
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              81.627971,
+              90.670217,
+              88.9919
+            ],
+            "median": 88.9919,
+            "min": 81.627971,
+            "max": 90.670217
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              10,
+              11,
+              11
+            ],
+            "median": 11,
+            "min": 10,
+            "max": 11
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              6065.4,
+              6330.181818181818,
+              6070.909090909091
+            ],
+            "median": 6070.909090909091,
+            "min": 6065.4,
+            "max": 6330.181818181818
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "deploy": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              63680,
+              63490,
+              66079
+            ],
+            "median": 63680,
+            "min": 63490,
+            "max": 66079
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              60090,
+              60533,
+              62792
+            ],
+            "median": 60533,
+            "min": 60090,
+            "max": 62792
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.15607999999999997,
+              0.15063599999999996,
+              0.15845399999999998
+            ],
+            "median": 0.15607999999999997,
+            "min": 0.15063599999999996,
+            "max": 0.15845399999999998
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              76.569758,
+              65.976201,
+              67.331409
+            ],
+            "median": 67.331409,
+            "min": 65.976201,
+            "max": 76.569758
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              12,
+              12,
+              12
+            ],
+            "median": 12,
+            "min": 12,
+            "max": 12
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              5007.5,
+              5044.416666666667,
+              5232.666666666667
+            ],
+            "median": 5044.416666666667,
+            "min": 5007.5,
+            "max": 5232.666666666667
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        }
+      }
+    },
+    {
+      "label": "sonnet-5.5/US-001",
+      "model": "anthropic/claude-sonnet-5.5",
+      "platform_id": "langgraph",
+      "stories": [
+        "US-001"
+      ],
+      "repeats": 3,
+      "tokens_total": {
+        "n": 3,
+        "values": [
+          204355,
+          188036,
+          169568
+        ],
+        "median": 188036,
+        "min": 169568,
+        "max": 204355
+      },
+      "cost_usd": {
+        "n": 3,
+        "values": [
+          0.589638,
+          0.5463359999999999,
+          0.522272
+        ],
+        "median": 0.5463359999999999,
+        "min": 0.522272,
+        "max": 0.589638
+      },
+      "wall_clock_seconds": {
+        "n": 3,
+        "values": [
+          290.611385,
+          273.951025,
+          268.511537
+        ],
+        "median": 273.951025,
+        "min": 268.511537,
+        "max": 290.611385
+      },
+      "llm_calls": {
+        "n": 3,
+        "values": [
+          43,
+          40,
+          38
+        ],
+        "median": 40,
+        "min": 38,
+        "max": 43
+      },
+      "prompt_tokens_per_call": {
+        "n": 3,
+        "values": [
+          4226.488372093023,
+          4168.825,
+          3859.8947368421054
+        ],
+        "median": 4168.825,
+        "min": 3859.8947368421054,
+        "max": 4226.488372093023
+      },
+      "tool_calls": {
+        "n": 3,
+        "values": [
+          65,
+          65,
+          65
+        ],
+        "median": 65,
+        "min": 65,
+        "max": 65
+      },
+      "tool_calls_per_llm_call": {
+        "n": 3,
+        "values": [
+          1.5116279069767442,
+          1.625,
+          1.7105263157894737
+        ],
+        "median": 1.625,
+        "min": 1.5116279069767442,
+        "max": 1.7105263157894737
+      },
+      "peak_memory_mb": {
+        "n": 3,
+        "values": [
+          335.0999994277954,
+          271.8999996185303,
+          549.5
+        ],
+        "median": 335.0999994277954,
+        "min": 271.8999996185303,
+        "max": 549.5
+      },
+      "redundant_tool_call_rate": {
+        "n": 3,
+        "values": [
+          0.09595000000000001,
+          0.189275,
+          0.210425
+        ],
+        "median": 0.189275,
+        "min": 0.09595000000000001,
+        "max": 0.210425
+      },
+      "llm_deadline_hits": 0,
+      "budget_exhausted_stages": 0,
+      "correctness": {
+        "criteria_met": 12,
+        "criteria_total": 12,
+        "criteria_rate": 1.0,
+        "passing_executions": 3,
+        "tests_green_executions": 3,
+        "deploy_healthy_executions": 3,
+        "stages_passed_executions": 3,
+        "executions": 3,
+        "per_criterion": {
+          "AC-001-1": 3,
+          "AC-001-2": 3,
+          "AC-001-3": 3,
+          "AC-001-4": 3
+        }
+      },
+      "cost_efficiency": {
+        "cost_per_criterion_met": 0.13818716666666667,
+        "cost_per_passing_execution": 0.5527486666666667,
+        "tokens_per_passing_execution": 187319.66666666666
+      },
+      "failures": {
+        "timeout": 0,
+        "budget": 0,
+        "task": 0
+      },
+      "stages": {
+        "requirements": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              75065,
+              51356,
+              52178
+            ],
+            "median": 52178,
+            "min": 51356,
+            "max": 75065
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              66064,
+              44142,
+              43619
+            ],
+            "median": 44142,
+            "min": 43619,
+            "max": 66064
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.222138,
+              0.160424,
+              0.17282799999999998
+            ],
+            "median": 0.17282799999999998,
+            "min": 0.160424,
+            "max": 0.222138
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              68.36795,
+              51.221481,
+              57.433572
+            ],
+            "median": 57.433572,
+            "min": 51.221481,
+            "max": 68.36795
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              12,
+              9,
+              8
+            ],
+            "median": 9,
+            "min": 8,
+            "max": 12
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              5505.333333333333,
+              4904.666666666667,
+              5452.375
+            ],
+            "median": 5452.375,
+            "min": 4904.666666666667,
+            "max": 5505.333333333333
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "codegen": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              22975,
+              19195,
+              25415
+            ],
+            "median": 22975,
+            "min": 19195,
+            "max": 25415
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              19316,
+              16442,
+              21611
+            ],
+            "median": 19316,
+            "min": 16442,
+            "max": 21611
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.07522200000000001,
+              0.06041400000000001,
+              0.081262
+            ],
+            "median": 0.07522200000000001,
+            "min": 0.06041400000000001,
+            "max": 0.081262
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              27.642196,
+              21.281125,
+              28.707377
+            ],
+            "median": 27.642196,
+            "min": 21.281125,
+            "max": 28.707377
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              8,
+              7,
+              8
+            ],
+            "median": 8,
+            "min": 7,
+            "max": 8
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              2414.5,
+              2348.8571428571427,
+              2701.375
+            ],
+            "median": 2414.5,
+            "min": 2348.8571428571427,
+            "max": 2701.375
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "testing": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              59755,
+              62870,
+              48628
+            ],
+            "median": 59755,
+            "min": 48628,
+            "max": 62870
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              52636,
+              54661,
+              40988
+            ],
+            "median": 52636,
+            "min": 40988,
+            "max": 54661
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.176462,
+              0.191412,
+              0.158376
+            ],
+            "median": 0.176462,
+            "min": 0.158376,
+            "max": 0.191412
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              80.461486,
+              79.739047,
+              65.41448
+            ],
+            "median": 79.739047,
+            "min": 65.41448,
+            "max": 80.461486
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              11,
+              11,
+              10
+            ],
+            "median": 11,
+            "min": 10,
+            "max": 11
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              4785.090909090909,
+              4969.181818181818,
+              4098.8
+            ],
+            "median": 4785.090909090909,
+            "min": 4098.8,
+            "max": 4969.181818181818
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "deploy": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              46560,
+              54615,
+              43347
+            ],
+            "median": 46560,
+            "min": 43347,
+            "max": 54615
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              43723,
+              51508,
+              40458
+            ],
+            "median": 43723,
+            "min": 40458,
+            "max": 51508
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.115816,
+              0.13408599999999998,
+              0.109806
+            ],
+            "median": 0.115816,
+            "min": 0.109806,
+            "max": 0.13408599999999998
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              59.031241,
+              64.010795,
+              59.650729
+            ],
+            "median": 59.650729,
+            "min": 59.031241,
+            "max": 64.010795
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              12,
+              13,
+              12
+            ],
+            "median": 12,
+            "min": 12,
+            "max": 13
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              3643.5833333333335,
+              3962.153846153846,
+              3371.5
+            ],
+            "median": 3643.5833333333335,
+            "min": 3371.5,
+            "max": 3962.153846153846
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        }
+      }
+    },
+    {
+      "label": "sonnet-5.5/US-001",
+      "model": "anthropic/claude-sonnet-5.5",
+      "platform_id": "microsoft_agent_framework",
+      "stories": [
+        "US-001"
+      ],
+      "repeats": 3,
+      "tokens_total": {
+        "n": 3,
+        "values": [
+          1179210,
+          1032357,
+          1099028
+        ],
+        "median": 1099028,
+        "min": 1032357,
+        "max": 1179210
+      },
+      "cost_usd": {
+        "n": 3,
+        "values": [
+          2.7535879999999997,
+          2.433346,
+          2.565376
+        ],
+        "median": 2.565376,
+        "min": 2.433346,
+        "max": 2.7535879999999997
+      },
+      "wall_clock_seconds": {
+        "n": 3,
+        "values": [
+          469.217783,
+          451.33087,
+          451.666032
+        ],
+        "median": 451.666032,
+        "min": 451.33087,
+        "max": 469.217783
+      },
+      "llm_calls": {
+        "n": 3,
+        "values": [
+          60,
+          60,
+          63
+        ],
+        "median": 60,
+        "min": 60,
+        "max": 63
+      },
+      "prompt_tokens_per_call": {
+        "n": 3,
+        "values": [
+          18830.233333333334,
+          16437.966666666667,
+          16716.079365079364
+        ],
+        "median": 16716.079365079364,
+        "min": 16437.966666666667,
+        "max": 18830.233333333334
+      },
+      "tool_calls": {
+        "n": 3,
+        "values": [
+          54,
+          50,
+          56
+        ],
+        "median": 54,
+        "min": 50,
+        "max": 56
+      },
+      "tool_calls_per_llm_call": {
+        "n": 3,
+        "values": [
+          0.9,
+          0.8333333333333334,
+          0.8888888888888888
+        ],
+        "median": 0.8888888888888888,
+        "min": 0.8333333333333334,
+        "max": 0.9
+      },
+      "peak_memory_mb": {
+        "n": 3,
+        "values": [
+          240.89999961853027,
+          237.5999994277954,
+          251.79999923706055
+        ],
+        "median": 240.89999961853027,
+        "min": 237.5999994277954,
+        "max": 251.79999923706055
+      },
+      "redundant_tool_call_rate": {
+        "n": 3,
+        "values": [
+          0.101,
+          0.091675,
+          0.03845
+        ],
+        "median": 0.091675,
+        "min": 0.03845,
+        "max": 0.101
+      },
+      "llm_deadline_hits": 0,
+      "budget_exhausted_stages": 0,
+      "correctness": {
+        "criteria_met": 12,
+        "criteria_total": 12,
+        "criteria_rate": 1.0,
+        "passing_executions": 3,
+        "tests_green_executions": 3,
+        "deploy_healthy_executions": 3,
+        "stages_passed_executions": 3,
+        "executions": 3,
+        "per_criterion": {
+          "AC-001-1": 3,
+          "AC-001-2": 3,
+          "AC-001-3": 3,
+          "AC-001-4": 3
+        }
+      },
+      "cost_efficiency": {
+        "cost_per_criterion_met": 0.6460258333333333,
+        "cost_per_passing_execution": 2.584103333333333,
+        "tokens_per_passing_execution": 1103531.6666666667
+      },
+      "failures": {
+        "timeout": 0,
+        "budget": 0,
+        "task": 0
+      },
+      "stages": {
+        "requirements": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              459675,
+              299192,
+              355209
+            ],
+            "median": 355209,
+            "min": 299192,
+            "max": 459675
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              442462,
+              282648,
+              339970
+            ],
+            "median": 339970,
+            "min": 282648,
+            "max": 442462
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              1.057054,
+              0.7307359999999999,
+              0.83233
+            ],
+            "median": 0.83233,
+            "min": 0.7307359999999999,
+            "max": 1.057054
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              124.176833,
+              116.796144,
+              111.122695
+            ],
+            "median": 116.796144,
+            "min": 111.122695,
+            "max": 124.176833
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              13,
+              14,
+              18
+            ],
+            "median": 14,
+            "min": 13,
+            "max": 18
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              34035.53846153846,
+              20189.14285714286,
+              18887.222222222223
+            ],
+            "median": 20189.14285714286,
+            "min": 18887.222222222223,
+            "max": 34035.53846153846
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "codegen": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              164176,
+              161099,
+              150057
+            ],
+            "median": 161099,
+            "min": 150057,
+            "max": 164176
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              155715,
+              152492,
+              142024
+            ],
+            "median": 152492,
+            "min": 142024,
+            "max": 155715
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.39604,
+              0.391054,
+              0.364378
+            ],
+            "median": 0.391054,
+            "min": 0.364378,
+            "max": 0.39604
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              67.323832,
+              65.912186,
+              62.843332
+            ],
+            "median": 65.912186,
+            "min": 62.843332,
+            "max": 67.323832
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              14,
+              13,
+              12
+            ],
+            "median": 13,
+            "min": 12,
+            "max": 14
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              11122.5,
+              11730.153846153846,
+              11835.333333333334
+            ],
+            "median": 11730.153846153846,
+            "min": 11122.5,
+            "max": 11835.333333333334
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "testing": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              299844,
+              301246,
+              350606
+            ],
+            "median": 301246,
+            "min": 299844,
+            "max": 350606
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              284398,
+              288853,
+              335305
+            ],
+            "median": 288853,
+            "min": 284398,
+            "max": 335305
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.723256,
+              0.7016359999999999,
+              0.82362
+            ],
+            "median": 0.723256,
+            "min": 0.7016359999999999,
+            "max": 0.82362
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              121.45528,
+              102.516923,
+              122.731137
+            ],
+            "median": 121.45528,
+            "min": 102.516923,
+            "max": 122.731137
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              15,
+              14,
+              15
+            ],
+            "median": 15,
+            "min": 14,
+            "max": 15
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              18959.866666666665,
+              20632.35714285714,
+              22353.666666666668
+            ],
+            "median": 20632.35714285714,
+            "min": 18959.866666666665,
+            "max": 22353.666666666668
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "deploy": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              255515,
+              270820,
+              243156
+            ],
+            "median": 255515,
+            "min": 243156,
+            "max": 270820
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              247239,
+              262285,
+              235814
+            ],
+            "median": 247239,
+            "min": 235814,
+            "max": 262285
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.5772379999999999,
+              0.60992,
+              0.545048
+            ],
+            "median": 0.5772379999999999,
+            "min": 0.545048,
+            "max": 0.60992
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              100.631821,
+              107.739894,
+              100.778986
+            ],
+            "median": 100.778986,
+            "min": 100.631821,
+            "max": 107.739894
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              18,
+              19,
+              18
+            ],
+            "median": 18,
+            "min": 18,
+            "max": 19
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              13735.5,
+              13804.473684210527,
+              13100.777777777777
+            ],
+            "median": 13735.5,
+            "min": 13100.777777777777,
+            "max": 13804.473684210527
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        }
+      }
+    },
+    {
+      "label": "sonnet-5.5/US-001",
+      "model": "anthropic/claude-sonnet-5.5",
+      "platform_id": "openai_agents_sdk",
+      "stories": [
+        "US-001"
+      ],
+      "repeats": 3,
+      "tokens_total": {
+        "n": 3,
+        "values": [
+          134834,
+          137247,
+          164242
+        ],
+        "median": 137247,
+        "min": 134834,
+        "max": 164242
+      },
+      "cost_usd": {
+        "n": 3,
+        "values": [
+          0.41358,
+          0.404246,
+          0.47039600000000004
+        ],
+        "median": 0.41358,
+        "min": 0.404246,
+        "max": 0.47039600000000004
+      },
+      "wall_clock_seconds": {
+        "n": 3,
+        "values": [
+          234.172187,
+          224.563893,
+          252.216652
+        ],
+        "median": 234.172187,
+        "min": 224.563893,
+        "max": 252.216652
+      },
+      "llm_calls": {
+        "n": 3,
+        "values": [
+          24,
+          26,
+          27
+        ],
+        "median": 26,
+        "min": 24,
+        "max": 27
+      },
+      "prompt_tokens_per_call": {
+        "n": 3,
+        "values": [
+          4868.541666666667,
+          4654.923076923077,
+          5426.037037037037
+        ],
+        "median": 4868.541666666667,
+        "min": 4654.923076923077,
+        "max": 5426.037037037037
+      },
+      "tool_calls": {
+        "n": 3,
+        "values": [
+          33,
+          32,
+          36
+        ],
+        "median": 33,
+        "min": 32,
+        "max": 36
+      },
+      "tool_calls_per_llm_call": {
+        "n": 3,
+        "values": [
+          1.375,
+          1.2307692307692308,
+          1.3333333333333333
+        ],
+        "median": 1.3333333333333333,
+        "min": 1.2307692307692308,
+        "max": 1.375
+      },
+      "peak_memory_mb": {
+        "n": 3,
+        "values": [
+          254.5,
+          317.69999980926514,
+          254.5999994277954
+        ],
+        "median": 254.5999994277954,
+        "min": 254.5,
+        "max": 317.69999980926514
+      },
+      "redundant_tool_call_rate": {
+        "n": 3,
+        "values": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "llm_deadline_hits": 0,
+      "budget_exhausted_stages": 0,
+      "correctness": {
+        "criteria_met": 12,
+        "criteria_total": 12,
+        "criteria_rate": 1.0,
+        "passing_executions": 3,
+        "tests_green_executions": 3,
+        "deploy_healthy_executions": 3,
+        "stages_passed_executions": 3,
+        "executions": 3,
+        "per_criterion": {
+          "AC-001-1": 3,
+          "AC-001-2": 3,
+          "AC-001-3": 3,
+          "AC-001-4": 3
+        }
+      },
+      "cost_efficiency": {
+        "cost_per_criterion_met": 0.10735183333333333,
+        "cost_per_passing_execution": 0.4294073333333333,
+        "tokens_per_passing_execution": 145441.0
+      },
+      "failures": {
+        "timeout": 0,
+        "budget": 0,
+        "task": 0
+      },
+      "stages": {
+        "requirements": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              43799,
+              43570,
+              70200
+            ],
+            "median": 43799,
+            "min": 43570,
+            "max": 70200
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              35351,
+              36243,
+              61110
+            ],
+            "median": 36243,
+            "min": 35351,
+            "max": 61110
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.15518200000000001,
+              0.145756,
+              0.21312
+            ],
+            "median": 0.15518200000000001,
+            "min": 0.145756,
+            "max": 0.21312
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              57.444827,
+              50.245302,
+              65.11385
+            ],
+            "median": 57.444827,
+            "min": 50.245302,
+            "max": 65.11385
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              5,
+              6,
+              8
+            ],
+            "median": 6,
+            "min": 5,
+            "max": 8
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              7070.2,
+              6040.5,
+              7638.75
+            ],
+            "median": 7070.2,
+            "min": 6040.5,
+            "max": 7638.75
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "codegen": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              18533,
+              17998,
+              18737
+            ],
+            "median": 18533,
+            "min": 17998,
+            "max": 18737
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              15501,
+              15208,
+              15744
+            ],
+            "median": 15501,
+            "min": 15208,
+            "max": 15744
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.061322,
+              0.05831600000000001,
+              0.061418
+            ],
+            "median": 0.061322,
+            "min": 0.05831600000000001,
+            "max": 0.061418
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              22.904209,
+              19.41757,
+              35.301769
+            ],
+            "median": 22.904209,
+            "min": 19.41757,
+            "max": 35.301769
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              5,
+              5,
+              5
+            ],
+            "median": 5,
+            "min": 5,
+            "max": 5
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              3100.2,
+              3041.6,
+              3148.8
+            ],
+            "median": 3100.2,
+            "min": 3041.6,
+            "max": 3148.8
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "testing": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              34333,
+              34384,
+              34092
+            ],
+            "median": 34333,
+            "min": 34092,
+            "max": 34384
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              29444,
+              29982,
+              30148
+            ],
+            "median": 29982,
+            "min": 29444,
+            "max": 30148
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.107778,
+              0.10398400000000001,
+              0.099736
+            ],
+            "median": 0.10398400000000001,
+            "min": 0.099736,
+            "max": 0.107778
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              45.11954,
+              48.329258,
+              41.628552
+            ],
+            "median": 45.11954,
+            "min": 41.628552,
+            "max": 48.329258
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              6,
+              6,
+              6
+            ],
+            "median": 6,
+            "min": 6,
+            "max": 6
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              4907.333333333333,
+              4997.0,
+              5024.666666666667
+            ],
+            "median": 4997.0,
+            "min": 4907.333333333333,
+            "max": 5024.666666666667
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        },
+        "deploy": {
+          "tokens_total": {
+            "n": 3,
+            "values": [
+              38169,
+              41295,
+              41213
+            ],
+            "median": 41213,
+            "min": 38169,
+            "max": 41295
+          },
+          "tokens_input": {
+            "n": 3,
+            "values": [
+              36549,
+              39595,
+              39501
+            ],
+            "median": 39501,
+            "min": 36549,
+            "max": 39595
+          },
+          "cost_usd": {
+            "n": 3,
+            "values": [
+              0.089298,
+              0.09619,
+              0.09612200000000001
+            ],
+            "median": 0.09612200000000001,
+            "min": 0.089298,
+            "max": 0.09619
+          },
+          "wall_clock_seconds": {
+            "n": 3,
+            "values": [
+              54.715601,
+              52.601438,
+              53.167002
+            ],
+            "median": 53.167002,
+            "min": 52.601438,
+            "max": 54.715601
+          },
+          "llm_calls": {
+            "n": 3,
+            "values": [
+              8,
+              9,
+              8
+            ],
+            "median": 8,
+            "min": 8,
+            "max": 9
+          },
+          "prompt_tokens_per_call": {
+            "n": 3,
+            "values": [
+              4568.625,
+              4399.444444444444,
+              4937.625
+            ],
+            "median": 4568.625,
+            "min": 4399.444444444444,
+            "max": 4937.625
+          },
+          "failures": {
+            "timeout": 0,
+            "budget": 0,
+            "task": 0
+          }
+        }
+      }
+    }
+  ],
+  "rank_agreement": {
+    "labels": [
+      "gemini-3.8-flash/US-001",
+      "gpt-5.6-terra/US-001",
+      "sonnet-5.5/US-001"
+    ],
+    "platforms": [
+      "crewai",
+      "google_adk",
+      "langgraph",
+      "microsoft_agent_framework",
+      "openai_agents_sdk"
+    ],
+    "metrics": {
+      "cost_usd": {
+        "kendall_w": 0.8888888888888888,
+        "friedman_chi2": 10.666666666666666,
+        "df": 4,
+        "p": 0.030577016627599127,
+        "ranks": {
+          "gemini-3.8-flash/US-001": {
+            "openai_agents_sdk": 1.0,
+            "crewai": 2.0,
+            "google_adk": 3.0,
+            "langgraph": 4.0,
+            "microsoft_agent_framework": 5.0
+          },
+          "gpt-5.6-terra/US-001": {
+            "openai_agents_sdk": 1.0,
+            "crewai": 2.0,
+            "langgraph": 3.0,
+            "google_adk": 4.0,
+            "microsoft_agent_framework": 5.0
+          },
+          "sonnet-5.5/US-001": {
+            "openai_agents_sdk": 1.0,
+            "langgraph": 2.0,
+            "crewai": 3.0,
+            "google_adk": 4.0,
+            "microsoft_agent_framework": 5.0
+          }
+        },
+        "mean_rank": {
+          "crewai": 2.3333333333333335,
+          "google_adk": 3.6666666666666665,
+          "langgraph": 3.0,
+          "microsoft_agent_framework": 5.0,
+          "openai_agents_sdk": 1.0
+        }
+      },
+      "wall_clock_seconds": {
+        "kendall_w": 0.9555555555555556,
+        "friedman_chi2": 11.466666666666667,
+        "df": 4,
+        "p": 0.021790895858293892,
+        "ranks": {
+          "gemini-3.8-flash/US-001": {
+            "openai_agents_sdk": 1.0,
+            "crewai": 2.0,
+            "langgraph": 3.0,
+            "google_adk": 4.0,
+            "microsoft_agent_framework": 5.0
+          },
+          "gpt-5.6-terra/US-001": {
+            "openai_agents_sdk": 1.0,
+            "crewai": 2.0,
+            "langgraph": 3.0,
+            "google_adk": 4.0,
+            "microsoft_agent_framework": 5.0
+          },
+          "sonnet-5.5/US-001": {
+            "openai_agents_sdk": 1.0,
+            "langgraph": 2.0,
+            "crewai": 3.0,
+            "google_adk": 4.0,
+            "microsoft_agent_framework": 5.0
+          }
+        },
+        "mean_rank": {
+          "crewai": 2.3333333333333335,
+          "google_adk": 4.0,
+          "langgraph": 2.6666666666666665,
+          "microsoft_agent_framework": 5.0,
+          "openai_agents_sdk": 1.0
+        }
+      },
+      "llm_calls": {
+        "kendall_w": 0.9555555555555556,
+        "friedman_chi2": 11.466666666666667,
+        "df": 4,
+        "p": 0.021790895858293892,
+        "ranks": {
+          "gemini-3.8-flash/US-001": {
+            "openai_agents_sdk": 1.0,
+            "crewai": 2.0,
+            "google_adk": 3.0,
+            "langgraph": 4.0,
+            "microsoft_agent_framework": 5.0
+          },
+          "gpt-5.6-terra/US-001": {
+            "openai_agents_sdk": 1.0,
+            "crewai": 2.0,
+            "google_adk": 3.0,
+            "langgraph": 4.0,
+            "microsoft_agent_framework": 5.0
+          },
+          "sonnet-5.5/US-001": {
+            "openai_agents_sdk": 1.0,
+            "crewai": 2.0,
+            "langgraph": 3.0,
+            "google_adk": 4.0,
+            "microsoft_agent_framework": 5.0
+          }
+        },
+        "mean_rank": {
+          "crewai": 2.0,
+          "google_adk": 3.3333333333333335,
+          "langgraph": 3.6666666666666665,
+          "microsoft_agent_framework": 5.0,
+          "openai_agents_sdk": 1.0
+        }
+      },
+      "tokens_total": {
+        "kendall_w": 0.8888888888888888,
+        "friedman_chi2": 10.666666666666666,
+        "df": 4,
+        "p": 0.030577016627599127,
+        "ranks": {
+          "gemini-3.8-flash/US-001": {
+            "openai_agents_sdk": 1.0,
+            "crewai": 2.0,
+            "google_adk": 3.0,
+            "langgraph": 4.0,
+            "microsoft_agent_framework": 5.0
+          },
+          "gpt-5.6-terra/US-001": {
+            "openai_agents_sdk": 1.0,
+            "crewai": 2.0,
+            "langgraph": 3.0,
+            "google_adk": 4.0,
+            "microsoft_agent_framework": 5.0
+          },
+          "sonnet-5.5/US-001": {
+            "openai_agents_sdk": 1.0,
+            "langgraph": 2.0,
+            "crewai": 3.0,
+            "google_adk": 4.0,
+            "microsoft_agent_framework": 5.0
+          }
+        },
+        "mean_rank": {
+          "crewai": 2.3333333333333335,
+          "google_adk": 3.6666666666666665,
+          "langgraph": 3.0,
+          "microsoft_agent_framework": 5.0,
+          "openai_agents_sdk": 1.0
+        }
+      }
+    }
+  }
+}
