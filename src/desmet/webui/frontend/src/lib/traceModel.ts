@@ -48,11 +48,53 @@ export interface Scope {
   matchedBy: 'execution_id' | 'repeat_index' | 'order' | null;
 }
 
+const endOf = (o: LangfuseObservation) => (o.end_time ? t(o.end_time) : t(o.start_time) + (o.latency_ms || 0));
+
+/** Does this subtree contain a story span? */
+function holdsStory(o: LangfuseObservation): boolean {
+  return isStorySpan(o) || o.children.some(holdsStory);
+}
+
+/**
+ * Some frameworks' spans lose their parent in transit (Google ADK's arrive
+ * as top-level observations of the trace). Re-attach each such orphan to
+ * the story span whose time window holds its start, under the stage span
+ * that holds it; repeats and stages run one after another, so the windows
+ * do not overlap.
+ */
+function adoptOrphans(obs: LangfuseObservation[]): LangfuseObservation[] {
+  const roots = obs.filter(holdsStory);
+  const orphans = obs.filter((o) => !holdsStory(o));
+  if (!roots.length || !orphans.length) return obs;
+  const stories = storySpans(roots);
+  const placed = new Map<string, LangfuseObservation[]>(); // target span id -> adopted
+  const left: LangfuseObservation[] = [];
+  for (const o of orphans) {
+    const at = t(o.start_time);
+    const story = stories.find((s) => at >= t(s.start_time) && at <= endOf(s));
+    if (!story) {
+      left.push(o);
+      continue;
+    }
+    const stage = story.children.find((c) => stageOfSpan(c) && at >= t(c.start_time) && at <= endOf(c));
+    const target = (stage ?? story).id;
+    placed.set(target, [...(placed.get(target) ?? []), o]);
+  }
+  const graft = (o: LangfuseObservation): LangfuseObservation => ({
+    ...o,
+    children: sortTree([...o.children.map(graft), ...(placed.get(o.id) ?? [])]),
+  });
+  return sortTree([...roots.map(graft), ...left]);
+}
+
+/** Sorted tree with orphaned spans re-attached (see ``adoptOrphans``). */
+export const normaliseTree = (obs: LangfuseObservation[]) => adoptOrphans(sortTree(obs));
+
 export function scopeToRepeat(
   data: LangfuseTraceDetail,
   opts: { repeatIndex?: number | null; executionId?: string | null },
 ): Scope {
-  const sorted: LangfuseTraceDetail = { ...data, observations: sortTree(data.observations) };
+  const sorted: LangfuseTraceDetail = { ...data, observations: normaliseTree(data.observations) };
   const stories = storySpans(sorted.observations);
   if (stories.length === 0) return { data: sorted, shown: null, count: 0, matchedBy: null };
 
@@ -131,17 +173,59 @@ export function models(obs: LangfuseObservation[]): string[] {
   return [...set];
 }
 
-// ── Names ───────────────────────────────────────────────
+// ── Kinds and names ─────────────────────────────────────
 
-const AGENT_SUFFIX = /^(.*)\._execute_core$/;
+/**
+ * What an observation is, the same way for every platform: OpenAI Agents
+ * SDK traces tools as plain spans named ``tool-*``, CrewAI and ADK as tool
+ * observations; agents appear as ``agent``/``invoke_agent``/``agent-*``/
+ * ``*._execute_core``.
+ */
+export type Kind = 'llm' | 'tool' | 'agent' | 'other';
+export function kindOf(o: LangfuseObservation): Kind {
+  const n = o.name ?? '';
+  if (o.type === 'generation') return 'llm';
+  if (o.type === 'tool' || /^tool-/.test(n)) return 'tool';
+  if (o.type === 'agent' || /^(invoke_agent |agent-)/.test(n) || /\._execute_core$/.test(n)) return 'agent';
+  return 'other';
+}
+
+const titleCase = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const STAGE_KEYS = 'requirements|codegen|testing|deploy';
+// "desmet_requirements_planner" -> "Planner"
+const ROLE = new RegExp(`^(?:desmet_)?(?:(?:${STAGE_KEYS})_)?(.+)$`);
+const roleOf = (id: string) => titleCase(ROLE.exec(id)?.[1] ?? id);
+
+// LangGraph nodes that stand for an agent.
+const LANGGRAPH_AGENT: Record<string, string> = {
+  executor_node: 'Executor',
+  executor: 'Executor',
+  review: 'Reviewer',
+  reviewer: 'Reviewer',
+  plan: 'Planner',
+  plan_node: 'Planner',
+  planner: 'Planner',
+};
+
+/** The agent this span stands for, if any. */
+export function agentLabel(o: LangfuseObservation): string | null {
+  const n = o.name ?? '';
+  let m: RegExpExecArray | null;
+  if ((m = /^(.*)\._execute_core$/.exec(n))) return m[1];
+  if ((m = /^(?:invoke_agent |agent-)(.+)$/.exec(n))) return roleOf(m[1]);
+  if ((m = /^executor\.process (desmet_.+)$/.exec(n))) return roleOf(m[1]);
+  // MAF's own orchestrator makes LLM calls too (the Magentic manager).
+  if ((m = /^executor\.process (.+)$/.exec(n))) return titleCase(m[1]);
+  if (LANGGRAPH_AGENT[n]) return LANGGRAPH_AGENT[n];
+  if (o.type === 'agent' && n) return n;
+  return null;
+}
 
 /** The agent an observation runs under: its nearest agent ancestor. */
 export function agentOf(ancestors: LangfuseObservation[]): string | null {
   for (let k = ancestors.length - 1; k >= 0; k--) {
-    const a = ancestors[k];
-    const m = AGENT_SUFFIX.exec(a.name ?? '');
-    if (m) return m[1];
-    if (a.type === 'agent' && a.name) return a.name;
+    const a = agentLabel(ancestors[k]);
+    if (a) return a;
   }
   return null;
 }
@@ -159,20 +243,31 @@ export function stageOf(ancestors: LangfuseObservation[], self?: LangfuseObserva
   return null;
 }
 
-/** Readable name: "Technical Lead._execute_core" -> "Technical Lead", etc. */
+/** Readable name for any platform's span ("invoke_agent desmet_requirements_planner" -> "Planner"). */
 export function displayName(o: LangfuseObservation, ancestors: LangfuseObservation[] = []): string {
   const n = o.name || 'unnamed';
   let m: RegExpExecArray | null;
   if ((m = /^story-(.+)$/.exec(n))) return `Execution · ${m[1]}`;
   if ((m = /^stage-(.+)$/.exec(n))) return `Stage · ${STAGE_LABEL[m[1]] ?? m[1]}`;
-  if ((m = AGENT_SUFFIX.exec(n))) return m[1];
-  if (/^Crew_[0-9a-f-]{8,}\.kickoff$/i.test(n)) return 'Crew kickoff';
-  if (/^Crew_[0-9a-f-]{8,}/i.test(n)) return 'Crew';
-  if ((m = /^(.+)\.run$/.exec(n))) return m[1];
-  if (o.type === 'generation' || n === 'llm-call') {
+  if (kindOf(o) === 'llm') {
     const agent = agentOf(ancestors);
     return agent ? `LLM · ${agent}` : 'LLM call';
   }
+  const agent = agentLabel(o);
+  if (agent) return agent;
+  if (/^Crew_[0-9a-f-]{8,}\.kickoff$/i.test(n)) return 'Crew kickoff';
+  if (/^Crew_[0-9a-f-]{8,}/i.test(n)) return 'Crew';
+  if ((m = /^tool-(.+)$/.exec(n))) return m[1];
+  if ((m = /^(.+)\.run$/.exec(n)) && kindOf(o) === 'tool') return m[1];
+  if (/^edge_group\.process/.test(n)) return 'Edge group';
+  if (n === 'message.send') return 'Message';
+  if (/^workflow(\.run)?$/.test(n)) return 'Workflow';
+  if ((m = /^workflow\.(.+)$/.exec(n))) return `Workflow ${m[1]}`;
+  // LangGraph names each stage's compiled graph desmet-langgraph-<stage>.
+  if (new RegExp(`^desmet-[a-z_]+-(?:${STAGE_KEYS})$`).test(n)) return 'Graph';
+  if (n === 'tool_node') return 'Tool node';
+  if ((m = /^route_(.+)$/.exec(n))) return `Route · ${m[1].replace(/_/g, ' ')}`;
+  if (n === 'LangGraph') return 'Graph';
   if (/^desmet-single-/.test(n)) return 'Run';
   return n;
 }

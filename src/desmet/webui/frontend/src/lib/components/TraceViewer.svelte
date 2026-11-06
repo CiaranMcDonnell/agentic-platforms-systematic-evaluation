@@ -6,7 +6,7 @@
     import MessageThreadView from "./MessageThreadView.svelte";
     import ToolsLogView from "./ToolsLogView.svelte";
     import {
-        scopeToRepeat, sortTree, sumTokens, sumCost, countWhere, models, fmtMs,
+        scopeToRepeat, normaliseTree, kindOf, sumTokens, sumCost, countWhere, models, fmtMs,
     } from "../traceModel";
 
     interface Message {
@@ -68,7 +68,7 @@
     let view = $derived.by((): LangfuseTraceDetail | null => {
         if (!traceData || !scope) return null;
         if (!wholeTrace || scope.count <= 1) return scope.data;
-        return { ...traceData, observations: sortTree(traceData.observations) };
+        return { ...traceData, observations: normaliseTree(traceData.observations) };
     });
 
     type Tab = "timeline" | "steps" | "tools" | "spans";
@@ -86,8 +86,8 @@
 
     let obs = $derived(view?.observations ?? []);
     let tokens = $derived(sumTokens(obs));
-    let llmCalls = $derived(countWhere(obs, (o) => o.type === "generation"));
-    let toolCalls = $derived(countWhere(obs, (o) => o.type === "tool"));
+    let llmCalls = $derived(countWhere(obs, (o) => kindOf(o) === "llm"));
+    let toolCalls = $derived(countWhere(obs, (o) => kindOf(o) === "tool"));
     let errs = $derived(countWhere(obs, (o) => o.level === "ERROR"));
     let cost = $derived(sumCost(obs));
     let modelList = $derived(models(obs));
@@ -107,8 +107,8 @@
         return list.flatMap((o) => {
             const filteredChildren = filterObs(o.children, filter);
             const matches =
-                (filter === "llm" && o.type === "generation") ||
-                (filter === "tool" && o.type === "tool") ||
+                (filter === "llm" && kindOf(o) === "llm") ||
+                (filter === "tool" && kindOf(o) === "tool") ||
                 (filter === "error" && o.level === "ERROR");
             if (matches || filteredChildren.length > 0) {
                 return [{ ...o, children: filteredChildren }];

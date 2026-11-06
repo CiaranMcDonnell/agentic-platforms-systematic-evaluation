@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { LangfuseTraceDetail, LangfuseObservation } from "../api";
-    import { displayName, stageOf, STAGE_COLOUR, STAGE_LABEL } from "../traceModel";
+    import { displayName, stageOf, kindOf, STAGE_COLOUR, STAGE_LABEL } from "../traceModel";
 
     interface Props {
         traceData: LangfuseTraceDetail;
@@ -40,7 +40,7 @@
                 raw: o.name || "unnamed",
                 depth,
                 stage: stageOf(ancestors, o),
-                type: o.type,
+                type: kindOf(o),
                 level: o.level,
                 start_rel_ms: Math.max(0, parseMs(o.start_time) - originMs),
                 duration_ms: o.latency_ms,
@@ -96,8 +96,9 @@
 
     function barColor(type: string, level: string): string {
         if (level === "ERROR") return "var(--red)";
-        if (type === "generation") return "#4a9eff";
+        if (type === "llm") return "#4a9eff";
         if (type === "tool") return "var(--yellow)";
+        if (type === "agent") return "#7a7a7a";
         return "#555";
     }
 

@@ -1,7 +1,7 @@
 // bun test src/lib/traceModel.test.ts
 import { describe, expect, test } from 'bun:test';
 import type { LangfuseObservation, LangfuseTraceDetail } from './api';
-import { displayName, scopeToRepeat, sortTree, countWhere } from './traceModel';
+import { displayName, scopeToRepeat, sortTree, countWhere, kindOf } from './traceModel';
 
 function ob(name: string, start: number, children: LangfuseObservation[] = [], extra: Partial<LangfuseObservation> = {}): LangfuseObservation {
   return {
@@ -70,7 +70,42 @@ test('displayName makes framework span names readable', () => {
   expect(displayName(ob('stage-codegen', 0))).toBe('Stage · code generation');
   expect(displayName(agent)).toBe('Technical Lead');
   expect(displayName(ob('Crew_8454b7d3-afe3-48ba-9035-25bdeb987e7e.kickoff', 0))).toBe('Crew kickoff');
-  expect(displayName(ob('write_file.run', 0))).toBe('write_file');
+  // CrewAI tool spans have type 'tool'; '.run' is only stripped from tools (MAF has workflow.run).
+  expect(displayName(ob('write_file.run', 0, [], { type: 'tool' }))).toBe('write_file');
   expect(displayName(llm(1), [agent])).toBe('LLM · Technical Lead');
   expect(displayName(llm(1))).toBe('LLM call');
+});
+
+test('orphaned top-level spans join the repeat and stage whose window holds them (Google ADK)', () => {
+  const stage = (name: string, start: number) => ob(name, start, [], { latency_ms: 50_000 });
+  const story = (start: number) =>
+    ob('story-US-001', start, [stage('stage-requirements', start), stage('stage-codegen', start + 60)], { latency_ms: 120_000 });
+  const data: LangfuseTraceDetail = {
+    trace: { id: 't', name: 'r', timestamp: '', total_tokens: 0, latency_ms: 0, cost: 0, tags: [], metadata: {} },
+    observations: [
+      ob('desmet-single-google_adk-US-001', 0, [story(0), story(200)]),
+      ob('invoke_agent desmet_codegen_executor', 70, [llm(71)]),   // repeat 1, codegen
+      ob('invoke_agent desmet_requirements_planner', 205, [llm(206), llm(207)]), // repeat 2
+    ],
+  };
+  const r1 = scopeToRepeat(data, { repeatIndex: 0 });
+  expect(calls(r1.data)).toBe(1);
+  const codegen = r1.data.observations[0].children.find((c) => c.name === 'stage-codegen')!;
+  expect(codegen.children.map((c) => c.name)).toEqual(['invoke_agent desmet_codegen_executor']);
+  expect(calls(scopeToRepeat(data, { repeatIndex: 1 }).data)).toBe(2);
+});
+
+test('kinds and names agree across platforms', () => {
+  const oaTool = ob('tool-write_file', 0);
+  expect(kindOf(oaTool)).toBe('tool');                       // OpenAI Agents: tools as plain spans
+  expect(displayName(oaTool)).toBe('write_file');
+  const maf = ob('invoke_agent desmet_requirements_manager', 0, [], { type: 'agent' });
+  expect(displayName(maf)).toBe('Manager');
+  expect(displayName(ob('chat google/gemini-3.8-flash', 0, [], { type: 'generation' }), [maf])).toBe('LLM · Manager');
+  expect(displayName(ob('executor.process magentic_orchestrator', 0))).toBe('Magentic orchestrator');
+  expect(displayName(ob('workflow.run', 0))).toBe('Workflow');
+  expect(displayName(ob('agent-desmet_testing_executor', 0))).toBe('Executor');  // OpenAI Agents
+  expect(displayName(ob('call_llm', 0, [], { type: 'generation' }), [ob('invoke_agent desmet_deploy_executor', 0)])).toBe('LLM · Executor'); // ADK
+  expect(displayName(ob('desmet-langgraph-requirements', 0))).toBe('Graph');
+  expect(displayName(ob('ChatOpenAI', 0, [], { type: 'generation' }), [ob('executor_node', 0)])).toBe('LLM · Executor'); // LangGraph
 });

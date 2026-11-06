@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { LangfuseTraceDetail, LangfuseObservation } from "../api";
     import { formatContent } from "../format";
-    import { displayName, stageOf, STAGE_COLOUR, STAGE_LABEL, fmtMs } from "../traceModel";
+    import { displayName, stageOf, kindOf, STAGE_COLOUR, STAGE_LABEL, fmtMs } from "../traceModel";
 
     interface Props {
         traceData: LangfuseTraceDetail;
@@ -27,12 +27,9 @@
     ): Omit<ToolRow, "seq">[] {
         const out: Omit<ToolRow, "seq">[] = [];
         for (const o of obs) {
-            if (
-                o.type === "tool" ||
-                (o.type === "span" &&
-                    o.children.length === 0 &&
-                    (o.input || o.output))
-            ) {
+            // Same rule as the header's count (OpenAI Agents traces tools as
+            // plain spans named tool-*, which kindOf recognises).
+            if (kindOf(o) === "tool") {
                 out.push({
                     id: o.id,
                     name: displayName(o, ancestors),

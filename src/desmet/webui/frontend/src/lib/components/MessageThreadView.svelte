@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { LangfuseTraceDetail, LangfuseObservation } from "../api";
     import { formatContent } from "../format";
-    import { displayName, stageOf, STAGE_COLOUR, STAGE_LABEL, fmtMs } from "../traceModel";
+    import { displayName, stageOf, kindOf, STAGE_COLOUR, STAGE_LABEL, fmtMs } from "../traceModel";
 
     interface Props {
         traceData: LangfuseTraceDetail;
@@ -37,7 +37,7 @@
                     name: displayName(o, ancestors),
                     raw: o.name || "unnamed",
                     stage: stageOf(ancestors, o),
-                    type: o.type,
+                    type: kindOf(o),
                     level: o.level,
                     start_time: o.start_time,
                     input: o.input,
@@ -73,15 +73,16 @@
 
     function accentColor(type: string, level: string): string {
         if (level === "ERROR") return "var(--red)";
-        if (type === "generation") return "#4a9eff";
+        if (type === "llm") return "#4a9eff";
         if (type === "tool") return "var(--yellow)";
         return "var(--text-2)";
     }
 
     function typeLabel(type: string): string {
-        if (type === "generation") return "LLM";
+        if (type === "llm") return "LLM";
         if (type === "tool") return "TOOL";
-        return type.toUpperCase();
+        if (type === "agent") return "AGENT";
+        return "STEP";
     }
 </script>
 
