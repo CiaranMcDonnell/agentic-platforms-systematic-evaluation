@@ -2,7 +2,7 @@
 
 == Platforms
 
-The validation covers the five programmatic platforms in @tab-platforms: three multi-agent frameworks and two agent SDK runtimes. Adapters for three visual platforms (Flowise, LangFlow, n8n) are implemented to the point of building flows from the live component catalogue and authenticating, but end-to-end runs against them are outstanding; Dify is integrated only partially because, since v1.0, its LLM providers ship solely as marketplace plugins that resist unattended installation. Library versions are those installed in the platform images used for the reported runs.
+The validation covers the five programmatic platforms in @tab-platforms: three multi-agent frameworks and two agent SDK runtimes. Adapters for three visual platforms (Flowise, LangFlow, n8n) are implemented to the point of building flows from the live component catalogue and authenticating, but end-to-end runs against them are outstanding; Dify @dify2024 is integrated only partially because, since v1.0, its LLM providers ship solely as marketplace plugins that resist unattended installation. Library versions are those installed in the platform images used for the reported runs.
 
 #figure(
   table(
@@ -11,11 +11,11 @@ The validation covers the five programmatic platforms in @tab-platforms: three m
     stroke: 0.4pt,
     inset: 3.5pt,
     table.header([*Platform*], [*Category*], [*Orchestration primitive used*], [*Version*]),
-    [LangGraph], [Multi-agent], [Three compiled subgraphs (plan, execute with a tool node, review) with checkpointing], [1.1.7],
-    [CrewAI], [Multi-agent], [Sequential `Crew` of role agents; `check_completion` termination tool], [1.13.0],
-    [Microsoft Agent Framework], [Multi-agent], [Magentic manager-driven team; 2 stalls, 2 resets], [1.0.1],
-    [OpenAI Agents SDK], [SDK runtime], [Three-agent handoff chain; reviewer output guardrail], [0.4.2],
-    [Google ADK], [SDK runtime], [`SequentialAgent` → `LoopAgent` (executor, reviewer); `exit_loop`], [1.16.0],
+    [LangGraph @langchain2024langgraph], [Multi-agent], [Three compiled subgraphs (plan, execute with a tool node, review) with checkpointing], [1.1.7],
+    [CrewAI @crewai2024], [Multi-agent], [Sequential `Crew` of role agents; `check_completion` termination tool], [1.13.0],
+    [Microsoft Agent Framework @microsoft2025agent_framework], [Multi-agent], [Magentic manager-driven team; 2 stalls, 2 resets], [1.0.1],
+    [OpenAI Agents SDK @openai2025agents_sdk], [SDK runtime], [Three-agent handoff chain; reviewer output guardrail], [0.4.2],
+    [Google ADK @google2025adk], [SDK runtime], [`SequentialAgent` → `LoopAgent` (executor, reviewer); `exit_loop`], [1.16.0],
   ),
   caption: [Platforms under evaluation and the native orchestration each adapter's `_run_agent` uses. Versions are those installed in the platform images of the reported runs.],
 ) <tab-platforms>

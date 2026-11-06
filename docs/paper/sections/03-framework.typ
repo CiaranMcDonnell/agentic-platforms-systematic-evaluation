@@ -1,6 +1,6 @@
 = Evaluation Framework <sec-framework>
 
-The evaluation follows DESMET's hybrid of _benchmarking_ (a standard task run on every platform) and _qualitative screening_ (feature assessment where benchmarks cannot reach) @kitchenham1997desmet. The wider study from which this paper is drawn applies three layers---industry readiness, platform characteristics, and pipeline benchmarking---to nine platforms; this paper concerns only the third layer and the harness that implements it.
+The evaluation combines two DESMET methods @kitchenham1997desmet: _benchmarking_ (a standard task run on every platform) and _qualitative screening_ (feature assessment where benchmarks cannot reach). The wider study from which this paper is drawn applies three layers---industry readiness, platform characteristics, and pipeline benchmarking---to nine platforms; this paper concerns only the third layer and the harness that implements it.
 
 == Framework-centric stance
 
@@ -8,7 +8,7 @@ The central design decision is to measure the *framework*, not the model. Every 
 
 == The four-stage pipeline
 
-Rather than isolated tasks, each platform receives a scenario and drives it through the four stages of @tab-stages, mirroring how a practitioner would use the platform. Design (UML in Mermaid) is folded into the first stage, following Broccia et~al. @broccia2025humainflow. Each stage's output is the next stage's input, so a failure propagates rather than being masked.
+Rather than isolated tasks, each platform receives a scenario and drives it through the four stages of @tab-stages, mirroring how a practitioner would use the platform. Design (UML, here in Mermaid) is generated from the requirements within the first stage; Broccia et~al. likewise derive UML models from requirements before generating code @broccia2025humainflow. Each stage's output is the next stage's input, so a failure propagates rather than being masked.
 
 #figure(
   table(
@@ -27,7 +27,7 @@ Rather than isolated tasks, each platform receives a scenario and drives it thro
 
 == Rubric and cross-cutting scores
 
-Each (platform, scenario) run is scored on six framework-centric dimensions using a 0--3 ordinal rubric rather than a 1--5 Likert scale: DESMET recommends coarser scales when a single evaluator cannot cross-validate judgements @kitchenham1997desmet @taherdoost2019likert. The six scores aggregate into four cross-cutting 1--5 scores (@tab-rubric). Three of the four are derived automatically from trace signals; _Autonomy_ remains a manual judgement because deciding whether an intervention was substantive requires reading the trace. Budgets are fixed per scenario---300~s wall-clock, 100,000 tokens, and \$0.50---and _Efficiency_ is the mean of components of the form $max(1, 5 - 2(r - 1))$, where $r$ is the ratio of consumption to budget.
+Each (platform, scenario) run is scored on six framework-centric dimensions using a 0--3 ordinal rubric rather than a 1--5 Likert scale. Longer scales are more reliable for survey respondents, with about seven points recommended @taherdoost2019likert; we accept that cost and use fewer, explicitly anchored levels, because a single evaluator cannot cross-validate judgements and coarse anchors reduce ambiguity between adjacent scores. The six scores aggregate into four cross-cutting 1--5 scores (@tab-rubric). Three of the four are derived automatically from trace signals; _Autonomy_ remains a manual judgement because deciding whether an intervention was substantive requires reading the trace. Budgets are fixed per scenario---300~s wall-clock, 100,000 tokens, and \$0.50---and _Efficiency_ is the mean of components of the form $max(1, 5 - 2(r - 1))$, where $r$ is the ratio of consumption to budget.
 
 #figure(
   table(
