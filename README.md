@@ -28,40 +28,19 @@ Scoring uses 6 rubric dimensions (0-3 scale) mapped to 4 cross-cutting evaluatio
 
 ## Management Console
 
-The console (`uv run desmet`) drives evaluation runs and shows their results. The screenshots below are from a full run of the five coded platforms on one model.
+The console (`uv run desmet`) drives evaluation runs and shows their results.
 
-**Results overview** — rubric scores, rankings, completion rates and framework metrics for every platform in a run.
-
-![Results overview](docs/screenshots/results-overview.png)
-
-**Platform comparison** — hidden acceptance criteria per platform, and the spread across repeats.
-
-![Platform comparison](docs/screenshots/comparison.png)
-
-**Scoring** — a review queue of executions; each opens with its automatic rubric scores, the manual autonomy judgement and the execution trace.
-
-![Scoring](docs/screenshots/scoring.png)
-
-<details>
-<summary>More screenshots: story detail, new run, platforms, dashboard</summary>
-
-**Story detail** — every repeat of one story, per platform.
-
-![Story detail](docs/screenshots/story-detail.png)
-
-**New run** — pick platforms, stories, stages and the model.
-
-![New benchmark run](docs/screenshots/new-run.png)
-
-**Platforms** — adapter and Docker image status.
-
-![Platforms](docs/screenshots/platforms.png)
-
-**Dashboard** — platform, provider key and infrastructure status.
+**Dashboard** — platform, provider key and infrastructure status at a glance.
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
-</details>
+**New run** — pick platforms, stories, difficulty, stages and the model.
+
+![New benchmark run](docs/screenshots/new_run.png)
+
+**Scoring** — each execution opens with its metrics, rubric scores and the agent graph of the run, with per-turn LLM and tool calls.
+
+![Scoring](docs/screenshots/scoring.png)
 
 ## Project Structure
 
