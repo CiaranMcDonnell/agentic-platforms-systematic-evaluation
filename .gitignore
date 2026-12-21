@@ -32,6 +32,8 @@
 !docs/report/**
 !docs/presentation
 !docs/presentation/**
+!docs/screenshots/
+!docs/screenshots/**
 !docs/paper/
 !docs/paper/**
 docs/paper/formalise2027.pdf
@@ -87,6 +89,7 @@ nul
 *.png
 # Allow report figures
 !docs/report/figures/**/*.png
+!docs/screenshots/*.png
 *.duckdb
 *.duckdb.wal
 
