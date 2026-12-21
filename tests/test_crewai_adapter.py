@@ -575,7 +575,12 @@ def test_event_handlers_register_per_instance():
     )
     # source can be any object — the handler pulls ``_token_usage`` off
     # it via ``getattr(..., None)`` so a bare object is fine.
-    crewai_event_bus.emit(source=object(), event=event)
+    # emit() hands sync handlers to a thread pool and returns straight away,
+    # so wait for them before asserting.  Without this the assertion races
+    # the pool and fails once earlier tests have registered many handlers.
+    future = crewai_event_bus.emit(source=object(), event=event)
+    assert future is not None, "no handler is registered for LLMCallCompletedEvent"
+    future.result(timeout=10)
 
     # a2's collector must have been called — record_llm_response is the
     # first side-effect the handler performs when a collector is present.
