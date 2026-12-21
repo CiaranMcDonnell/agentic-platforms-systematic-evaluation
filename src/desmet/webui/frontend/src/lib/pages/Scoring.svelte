@@ -25,7 +25,7 @@
   let saveMsg = $state('');
   let loadingScore = $state(false);
   let selectedRepeat = $state<number | null>(null);
-  let activeTab = $state<'langfuse' | 'langsmith' | 'graph'>('langfuse');
+  let activeTab = $state<'langfuse' | 'langsmith' | 'graph'>('graph');
   let langsmithAvailable = $state<boolean | null>(null);
   let availability = $state<AvailabilityData | null>(null);
 
@@ -34,6 +34,27 @@
   let queueDay = $state<string | null>(null);
   let excludedRuns = $state(new Set<string>());
   let selectedItem = $state<ScoringQueueItem | null>(null);
+
+  // The queue can be hidden to give the rubric and trace the full width.
+  // The choice is remembered across visits.
+  const QUEUE_OPEN_KEY = 'desmet.scoring.queueOpen';
+  let queueOpen = $state(localStorage.getItem(QUEUE_OPEN_KEY) !== '0');
+  function setQueueOpen(open: boolean) {
+    queueOpen = open;
+    localStorage.setItem(QUEUE_OPEN_KEY, open ? '1' : '0');
+  }
+  // The queue groups executions by model, so the group holding the selected
+  // execution names the model it ran on.
+  let selectedModel = $derived(
+    selectedItem
+      ? (queue?.groups ?? []).find((g) =>
+          g.items.some((i) => i.execution_id === selectedItem?.execution_id))?.model ?? null
+      : null,
+  );
+  let queueTodo = $derived(
+    (queue?.groups ?? []).flatMap((g) => g.items)
+      .filter((i) => i.ran && !excludedRuns.has(i.run_id) && !i.scored).length,
+  );
   // The run the form reads and saves; pinned to the picked item.
   let selectedRun = $state<string | null>(null);
 
@@ -146,12 +167,8 @@
         notes[dim] = storedNotes[dim] ?? '';
       }
     }
-    // Default tab: use langfuse if trace data exists, otherwise fall back to graph
-    if (scoreData && !scoreData.langfuse_trace_id && !scoreData.trace?.messages?.length) {
-      activeTab = 'graph';
-    } else {
-      activeTab = 'langfuse';
-    }
+    // Each execution opens on the agent graph; the trace tabs are one click away.
+    activeTab = 'graph';
   }
 
   let missingManual = $derived(manualDims.filter((d) => scores[d] === null || scores[d] === undefined));
@@ -223,10 +240,19 @@
 </script>
 
 <div>
-  <h1 style="margin-bottom: 20px;">Scoring</h1>
+  <div class="page-head">
+    <h1>Scoring</h1>
+    {#if !queueOpen}
+      <button class="btn btn-outline btn-sm" onclick={() => setQueueOpen(true)} title="Show the review queue">
+        <span aria-hidden="true">»</span> Review queue
+        {#if queue}<span class="q-count">{queueTodo} to score</span>{/if}
+      </button>
+    {/if}
+  </div>
 
-  <div class="layout">
-  <aside class="queue-pane">
+  <div class="layout" class:queue-closed={!queueOpen}>
+  <!-- Hidden, not unmounted, so the queue keeps its tab and model filter. -->
+  <aside class="queue-pane" hidden={!queueOpen}>
     <ScoringQueue
       {queue}
       selectedId={selectedItem?.execution_id ?? null}
@@ -234,6 +260,7 @@
       day={queueDay}
       onday={changeDay}
       onselect={pickItem}
+      onclose={() => setQueueOpen(false)}
     />
   </aside>
 
@@ -243,6 +270,11 @@
       <div class="target">
         <span class="t-name">{selectedItem.platform_name}</span>
         <span class="t-meta">{selectedItem.story_id} · repeat {selectedItem.repeat}</span>
+        {#if selectedModel}
+          <span class="t-model mono" title="Model this execution ran on">
+            <span class="t-model-label">model</span>{selectedModel}
+          </span>
+        {/if}
         <span class="t-run mono" title="Run {selectedItem.run_id}">run {selectedItem.run_id.slice(0, 8)}</span>
       </div>
     {/if}
@@ -321,6 +353,8 @@
       <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
         <h2 style="font-size: 14px; font-weight: 600;">Execution Trace</h2>
         <div class="trace-tabs">
+          <button class="trace-tab" class:active={activeTab === 'graph'}
+            onclick={() => activeTab = 'graph'}>Agent Graph</button>
           {#if hasLangfuseData}
             <button class="trace-tab" class:active={activeTab === 'langfuse'}
               onclick={() => activeTab = 'langfuse'}>{scoreData.langfuse_trace_id ? 'Langfuse Trace' : 'Local Trace'}</button>
@@ -329,8 +363,6 @@
             <button class="trace-tab" class:active={activeTab === 'langsmith'}
               onclick={() => activeTab = 'langsmith'}>LangSmith Graph</button>
           {/if}
-          <button class="trace-tab" class:active={activeTab === 'graph'}
-            onclick={() => activeTab = 'graph'}>Agent Graph</button>
         </div>
       </div>
       {#if scoreData.trace && scoreData.trace_matched === false}
@@ -378,6 +410,24 @@
     gap: 20px;
     align-items: start;
   }
+  .layout.queue-closed {
+    grid-template-columns: 1fr;
+  }
+  .page-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .page-head h1 {
+    margin: 0;
+  }
+  .q-count {
+    color: var(--text-2);
+  }
+  .queue-pane[hidden] {
+    display: none;
+  }
   .queue-pane {
     position: sticky;
     top: 12px;
@@ -409,6 +459,22 @@
   .t-meta {
     font-size: 13px;
     color: var(--text-1);
+  }
+  .t-model {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 2px 8px;
+    font-size: 12px;
+    color: var(--text-0);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+  .t-model-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-2);
   }
   .t-run {
     margin-left: auto;

@@ -17,6 +17,7 @@
     day,
     onday,
     onselect,
+    onclose,
   }: {
     queue: ScoringQueueData | null;
     selectedId: string | null;
@@ -24,6 +25,8 @@
     day: string | null;
     onday: (day: string) => void;
     onselect: (item: ScoringQueueItem) => void;
+    /** When given, the header shows a button that hides the queue. */
+    onclose?: () => void;
   } = $props();
 
   type Tab = 'todo' | 'done' | 'all';
@@ -81,6 +84,11 @@
     <div class="title">
       <span class="h">Review queue</span>
       <span class="count">{counts.todo} to score · {counts.done} done</span>
+      {#if onclose}
+        <button class="hide" onclick={onclose} title="Hide the review queue" aria-label="Hide the review queue">
+          <span aria-hidden="true">«</span> Hide
+        </button>
+      {/if}
     </div>
     <div class="controls">
       <div class="tabs" role="tablist">
@@ -193,6 +201,23 @@
     display: flex;
     align-items: baseline;
     gap: 10px;
+  }
+  .hide {
+    margin-left: auto;
+    align-self: center;
+    padding: 2px 8px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--text-2);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .hide:hover,
+  .hide:focus-visible {
+    color: var(--text-0);
+    border-color: var(--border-hover);
   }
   .h {
     font-size: 14px;
